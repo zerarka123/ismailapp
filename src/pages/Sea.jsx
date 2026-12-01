@@ -158,7 +158,7 @@ export default function Sea() {
         <Link className="sea-plus-card" to="/plus">
           <Icon name="star" size={26} />
           <span className="grow"><b>{t('plus.name')}</b><br /><span className="small">{t('plus.banner')}</span></span>
-          <b>{t('plus.subscribe')}</b>
+          <b>{t('plus.soon')}</b>
         </Link>
       )}
 

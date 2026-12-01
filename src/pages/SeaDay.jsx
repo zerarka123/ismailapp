@@ -68,7 +68,7 @@ export default function SeaDay() {
         <div className="needlogin">
           <span className={`sea-pill ${day.level}`}>{t(`sea.${day.level}`)}</span>
           <p>{t('sea.day_locked')}</p>
-          <Link className="btn sand" to="/plus">{t('plus.subscribe')}</Link>
+          <Link className="btn alt" to="/plus">{t('plus.name')} · {t('plus.soon')}</Link>
         </div>
       )}
 

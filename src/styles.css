@@ -261,8 +261,7 @@ a.lcard-img { text-decoration: none; }
 .offer-actions .note { width: 100%; margin: 0; color: var(--muted); font-size: 13px; }
 
 /* Fish market */
-.iconbtn.weather { position: relative; }
-.iconbtn.weather.on { background: var(--primary); color: #fff; }
+.iconbtn.weather { position: relative; background: #e3f1fb; }
 
 /* marine weather: /sea, /sea/:date, /plus (pages/Sea.jsx, SeaDay.jsx, Plus.jsx) */
 .grow { flex: 1; min-width: 0; }
@@ -334,11 +333,6 @@ a.lcard-img { text-decoration: none; }
 .plus-feats { padding: 6px 16px 12px; }
 .plus-feat { display: flex; gap: 12px; align-items: flex-start; padding: 11px 0; border-bottom: 1px solid #eef5fb; line-height: 1.45; }
 .plus-check { flex: none; width: 28px; height: 28px; border-radius: 50%; background: #e6f6ee; color: var(--ok); display: grid; place-items: center; }
-.plus-plans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.plus-plan { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: start; background: #fff; border: 1.5px solid var(--line); border-radius: 18px; padding: 16px 14px 12px; cursor: pointer; color: var(--ink); font-size: 14px; font-weight: 700; min-height: 96px; }
-.plus-plan b { font-size: 18px; }
-.plus-plan.on { border: 2.5px solid var(--primary); }
-.plus-best { position: absolute; top: -10px; inset-inline-end: 12px; background: var(--ok); color: #fff; font-size: 11px; font-weight: 800; padding: 2px 10px; border-radius: 999px; }
 .chips.wrap { flex-wrap: wrap; overflow: visible; padding-top: 4px; }
 .fish-hero { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; }
 .fish-big { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 130px; text-align: center; padding: 14px 8px; border-radius: 20px; background: linear-gradient(160deg, var(--primary), #0B2A4A); color: #fff; text-decoration: none; }

@@ -155,7 +155,7 @@ Node 22+، JDK 21، Android Studio Otter (2025.2.1) أو أحدث مع Android S
 المصدر **Stormglass** (يختار أحسن نموذج لكل نقطة: ECMWF، Météo-France، DWD…) عبر دالة السيرفر `sea-forecast`، ولم يعد التطبيق يتصل بـ Open-Meteo.
 
 - **المجاني:** اليوم وغدوة كاملين، ومستوى البحر (هادئ/متوسط/مضطرب/خطير) لكل الأسبوع — تحذير الخطر لا يُخفى أبدًا.
-- **مرسى بلس** (`/plus`): الأيام 3–7 بكل التفاصيل. الدفع غير مربوط بعد: المستخدم يراسل الفريق، والمدير يفعّل الاشتراك.
+- **مرسى بلس** (`/plus`): الأيام 3–7 بكل التفاصيل. حاليًا «قريبًا»: لا اشتراك ولا دفع في التطبيق، يُضاف الدفع بعد الانتقال إلى السيرفر في الجزائر. المدير يقدر يفعّله لحساب يدويًا (تحت).
 - **الموقع:** زر «موقعي» يحسب أقرب نقطة بحرية على الهاتف، ولا يُرسل إلى السيرفر إلا رقم المرسى (14 نقطة في `supabase/functions/_shared/sea.js`).
 - **التكلفة:** السيرفر يحفظ آخر جواب لكل مرسى 3 ساعات (المد والجزر 24 ساعة) في `sea_cache`، يعني على الأكثر حوالي 126 طلبًا لـ Stormglass في اليوم مهما كان عدد المستخدمين.
 
@@ -169,5 +169,4 @@ Node 22+، JDK 21، Android Studio Otter (2025.2.1) أو أحدث مع Android S
 - **تفعيل بلس لمستخدم** (SQL Editor):
   `insert into plus_subscriptions (user_id, plan, source, expires_at) select id, 'month', 'admin', now() + interval '30 days' from auth.users where email = 'x@example.com' on conflict (user_id) do update set expires_at = greatest(plus_subscriptions.expires_at, now()) + interval '30 days';`
   (أو من التطبيق بحساب مدير: `supabase.rpc('admin_grant_plus', { target, days: 30, plan: 'month' })`).
-- **الأسعار:** `PLUS_PRICES` في `src/config.js` (فارغة = «السعر قريبًا»).
 - **الاختبار:** `npm run test:sea` يفحص حساب مستوى البحر، أقرب مرسى، توقيت الجزائر، الشروق والغروب، وتقسيم المجاني/بلس.

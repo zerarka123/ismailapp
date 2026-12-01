@@ -23,8 +23,6 @@ export const PUSH_ENABLED = import.meta.env?.VITE_PUSH_ENABLED === '1';
 // ---- Fish market ----
 // Official bulletin linked under the marine weather screen (the forecast itself: edge function sea-forecast)
 export const WEATHER_URL = 'https://www.meteo.dz/';
-// Marsa Plus prices in DZD (null = "price soon"). Shown on /plus only; nothing is charged in the app yet.
-export const PLUS_PRICES = { month: null, year: null };
 // Max number of "I need" requests one user can publish per day (the database enforces the same number in migration 011)
 export const FISH_REQUESTS_PER_DAY = 5;
 export const FISH_ARRIVAL_HOURS = 24;

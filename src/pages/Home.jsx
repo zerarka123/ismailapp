@@ -60,6 +60,19 @@ function SponsoredStrip() {
   );
 }
 
+// Two-colour "sun behind a cloud" so the marine weather button reads as weather at a glance
+function WeatherIcon() {
+  return (
+    <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" strokeLinecap="round" strokeLinejoin="round">
+      <g stroke="#d99a00" strokeWidth="1.8">
+        <path d="M8.5 2.5v1.6M3.3 4.6l1.1 1.1M1.5 9.5h1.6M13.7 4.6l-1.1 1.1" />
+      </g>
+      <circle cx="8.5" cy="9.5" r="3.6" fill="#f4c95d" stroke="#d99a00" strokeWidth="1.6" />
+      <path d="M9.6 20.5a3.6 3.6 0 01-.4-7.2 5 5 0 019.5 1.4 3 3 0 01-.6 5.8z" fill="#fff" stroke="currentColor" strokeWidth="1.9" />
+    </svg>
+  );
+}
+
 // Top of the home screen, shared by the market and the two guides (pages/HomePager.jsx): logo, language,
 // marine weather (/sea), notifications and account.
 export function HomeHeader() {
@@ -72,8 +85,8 @@ export function HomeHeader() {
         <div className="brand"><img src="/logo.png" alt="" />{t('app.name')}</div>
         <div className="head-actions">
           <LanguageSwitcher />
-          <Link className="iconbtn weather" to="/sea" aria-label={t('sea.screen_title')}>
-            <Icon name="cloud" />
+          <Link className="iconbtn weather" to="/sea" aria-label={t('sea.screen_title')} title={t('sea.screen_title')}>
+            <WeatherIcon />
           </Link>
           <Link className="iconbtn" to={user ? '/notifications' : '/login?next=%2Fnotifications'} aria-label={t('notif.title')}>
             <Icon name="bell" />
