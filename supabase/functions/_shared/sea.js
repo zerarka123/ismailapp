@@ -100,7 +100,7 @@ export function shapeHours(sgHours) {
       gust,
       temp: r0(pick(h.airTemperature)),
       water: r0(pick(h.waterTemperature)),
-      pressure: r0(pick(h.airPressure)),
+      pressure: r0(pick(h.pressure)),
       level: seaLevel(wave, wind, gust),
     };
   });

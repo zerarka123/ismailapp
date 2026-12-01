@@ -22,7 +22,7 @@ const PARAMS = [
   'waveHeight', 'waveDirection', 'wavePeriod',
   'swellHeight', 'swellDirection', 'swellPeriod',
   'windSpeed', 'windDirection', 'gust',
-  'airTemperature', 'waterTemperature', 'airPressure',
+  'airTemperature', 'waterTemperature', 'pressure',
 ].join(',');
 const SG = 'https://api.stormglass.io/v2';
 
