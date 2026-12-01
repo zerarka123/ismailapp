@@ -125,7 +125,7 @@ function Shell() {
   if (recovery) return <Suspense fallback={waiting}><ResetPassword /></Suspense>;
 
   const isLogin = pathname === '/login';
-  const hideTabs = isLogin || pathname.startsWith('/listing/') || pathname.startsWith('/pro/');
+  const hideTabs = isLogin || pathname.startsWith('/listing/') || pathname.startsWith('/pro/') || pathname.startsWith('/sea') || pathname === '/plus';
 
   return (
     <div className="app">
