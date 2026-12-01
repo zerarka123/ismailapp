@@ -148,3 +148,26 @@ Node 22+، JDK 21، Android Studio Otter (2025.2.1) أو أحدث مع Android S
 ## رابط التحميل الذكي + QR — الإصدار 1.8
 
 - **marsadz.app/get** (`site/get.html`) والرمز `site/marsa-qr.png`: أندرويد ← التطبيق مع زر «ثبّت» مباشرة (`?install=1`)، أو Google Play عندما تملأ `PLAY_URL` في أعلى الملف؛ داخل فيسبوك/انستغرام ← يُعاد فتحه في Chrome؛ آيفون Safari ← التطبيق مع شرح «إضافة إلى الشاشة الرئيسية» (Apple لا تسمح بالتثبيت بضغطة)؛ آيفون متصفح آخر ← زر «افتح في Safari»؛ الكمبيوتر ← يظهر الرمز.
+
+## الطقس البحري ومرسى بلس — الإصدار 1.9
+زر الغيمة في الرئيسية يفتح شاشة كاملة `/sea`: حالة البحر الآن ونصيحة الخروج، الموج والرياح وحرارة الجو والماء،
+أفضل وقت للخروج، ساعة بساعة، و7 أيام. كل يوم يفتح `/sea/<التاريخ>`: موج كل 3 ساعات، سويل، مدة الموجة، هبّات، مد وجزر، شروق وغروب.
+المصدر **Stormglass** (يختار أحسن نموذج لكل نقطة: ECMWF، Météo-France، DWD…) عبر دالة السيرفر `sea-forecast`، ولم يعد التطبيق يتصل بـ Open-Meteo.
+
+- **المجاني:** اليوم وغدوة كاملين، ومستوى البحر (هادئ/متوسط/مضطرب/خطير) لكل الأسبوع — تحذير الخطر لا يُخفى أبدًا.
+- **مرسى بلس** (`/plus`): الأيام 3–7 بكل التفاصيل. الدفع غير مربوط بعد: المستخدم يراسل الفريق، والمدير يفعّل الاشتراك.
+- **الموقع:** زر «موقعي» يحسب أقرب نقطة بحرية على الهاتف، ولا يُرسل إلى السيرفر إلا رقم المرسى (14 نقطة في `supabase/functions/_shared/sea.js`).
+- **التكلفة:** السيرفر يحفظ آخر جواب لكل مرسى 3 ساعات (المد والجزر 24 ساعة) في `sea_cache`، يعني على الأكثر حوالي 126 طلبًا لـ Stormglass في اليوم مهما كان عدد المستخدمين.
+
+1. Supabase ← SQL Editor: نفّذ `scripts/migrations/028_sea_plus.sql` (جدولان ودالتان، لا يغيّر شيئًا موجودًا).
+2. المفتاح: `supabase secrets set STORMGLASS_KEY=<مفتاحك من stormglass.io>`
+3. النشر: `supabase functions deploy sea-forecast --no-verify-jwt`
+   (Supabase المستضاف ذاتيًا على Octenium: انسخ `supabase/functions/sea-forecast` و`supabase/functions/_shared` إلى مجلد الدوال
+   `volumes/functions/`، وضع `STORMGLASS_KEY` في ملف `.env` للخادم، ثم أعد تشغيل حاوية `functions`.)
+4. `npm run build` وارفع الواجهة، ثم `npm run android:release`.
+
+- **تفعيل بلس لمستخدم** (SQL Editor):
+  `insert into plus_subscriptions (user_id, plan, source, expires_at) select id, 'month', 'admin', now() + interval '30 days' from auth.users where email = 'x@example.com' on conflict (user_id) do update set expires_at = greatest(plus_subscriptions.expires_at, now()) + interval '30 days';`
+  (أو من التطبيق بحساب مدير: `supabase.rpc('admin_grant_plus', { target, days: 30, plan: 'month' })`).
+- **الأسعار:** `PLUS_PRICES` في `src/config.js` (فارغة = «السعر قريبًا»).
+- **الاختبار:** `npm run test:sea` يفحص حساب مستوى البحر، أقرب مرسى، توقيت الجزائر، الشروق والغروب، وتقسيم المجاني/بلس.

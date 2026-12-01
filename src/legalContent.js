@@ -40,7 +40,7 @@ export const LEGAL = {
         'يمكن لفريق الإدارة الاطلاع على بيانات الحسابات والمحتوى والبلاغات ووثائق التوثيق بالقدر اللازم للإدارة والمراجعة.',
       ]],
       ['مزوّدو الخدمة', ['نستعين بمزوّدين يعالجون البيانات نيابةً عنا لتشغيل التطبيق: Supabase (قاعدة البيانات والمصادقة وتخزين الملفات، وخادمنا لديه في إيرلندا)، وCloudflare (استضافة الموقع والتخزين المؤقت للصور والفيديوهات العمومية)، وGoogle Firebase (إشعارات تطبيق الهاتف إذا فُعّلت)، وخدمة إرسال البريد الإلكتروني لرمز التحقق. قد تقع خوادمهم خارج الجزائر.']],
-      ['خدمات خارجية', ['بعض الصفحات تتصل مباشرة بخدمات خارجية يمكنها معرفة عنوان IP الخاص بك: Google Fonts وcdnjs (خطوط وملفات الموقع)، وOpen-Meteo (حالة البحر حسب الميناء المختار، دون إرسال موقعك)، وYouTube أو Vimeo عند عرض فيديو في أخبار مرسى. وإذا ضغطت على رابط واتساب أو موقع آخر فتطبّق سياسة ذلك الموقع.']],
+      ['خدمات خارجية', ['بعض الصفحات تتصل مباشرة بخدمات خارجية يمكنها معرفة عنوان IP الخاص بك: Google Fonts وcdnjs (خطوط وملفات الموقع)، وYouTube أو Vimeo عند عرض فيديو في أخبار مرسى. وإذا ضغطت على رابط واتساب أو موقع آخر فتطبّق سياسة ذلك الموقع.', 'الطقس البحري: يطلبه سيرفر مرسى من Stormglass. أقرب مرسى لموقعك يُحسب على هاتفك، ولا يُرسل إلى السيرفر إلا رقم المرسى، لا موقعك.']],
       ['الأمان', ['نستعمل اتصالًا مشفّرًا (HTTPS)، وقواعد وصول صارمة في قاعدة البيانات تمنع كل مستخدم من الاطلاع على بيانات غيره خارج ما هو معروض علنًا. ومع ذلك لا توجد طريقة آمنة بنسبة 100%.']],
       ['الاحتفاظ والحذف', [
         'نحتفظ ببياناتك ما دام حسابك قائمًا.',
@@ -141,7 +141,7 @@ const LEGAL_FR = {
         'L’équipe d’administration peut consulter les données des comptes, les contenus, les signalements et les documents de vérification dans la mesure nécessaire à la gestion et à la modération.',
       ]],
       ['Prestataires', ['Nous faisons appel à des prestataires qui traitent les données pour notre compte : Supabase (base de données, authentification et stockage ; notre serveur y est situé en Irlande), Cloudflare (hébergement du site et cache des photos et vidéos publiques), Google Firebase (notifications de l’application mobile si activées) et un service d’envoi d’e-mails pour le code de vérification. Leurs serveurs peuvent se trouver hors d’Algérie.']],
-      ['Services externes', ['Certaines pages se connectent directement à des services externes qui peuvent connaître votre adresse IP : Google Fonts et cdnjs (polices et fichiers du site), Open-Meteo (état de la mer selon le port choisi, sans envoi de votre position), et YouTube ou Vimeo pour les vidéos des actualités. Les liens vers WhatsApp ou d’autres sites relèvent de leurs politiques.']],
+      ['Services externes', ['Certaines pages se connectent directement à des services externes qui peuvent connaître votre adresse IP : Google Fonts et cdnjs (polices et fichiers du site), et YouTube ou Vimeo pour les vidéos des actualités. Les liens vers WhatsApp ou d’autres sites relèvent de leurs politiques.', 'Météo marine : le serveur Marsa la demande à Stormglass. Le port le plus proche est calculé sur votre téléphone ; seul le numéro du port est envoyé, jamais votre position.']],
       ['Sécurité', ['Connexion chiffrée (HTTPS) et règles d’accès strictes dans la base de données empêchant chaque utilisateur de consulter les données d’autrui au-delà de ce qui est public. Aucune méthode n’est toutefois sûre à 100 %.']],
       ['Conservation et suppression', [
         'Nous conservons vos données tant que votre compte existe.',
@@ -239,7 +239,7 @@ const LEGAL_EN = {
         'The admin team may access account data, content, reports and verification documents as needed for administration and moderation.',
       ]],
       ['Service providers', ['We rely on providers that process data on our behalf to run the app: Supabase (database, authentication and file storage; our server there is in Ireland), Cloudflare (website hosting and caching of public photos and videos), Google Firebase (mobile app notifications if enabled) and an email service for verification codes. Their servers may be located outside Algeria.']],
-      ['External services', ['Some pages connect directly to external services that can see your IP address: Google Fonts and cdnjs (website fonts and files), Open-Meteo (sea conditions for the selected port; your location is not sent), and YouTube or Vimeo for videos in Marsa news. Links to WhatsApp or other sites are covered by their own policies.']],
+      ['External services', ['Some pages connect directly to external services that can see your IP address: Google Fonts and cdnjs (website fonts and files), and YouTube or Vimeo for videos in Marsa news. Links to WhatsApp or other sites are covered by their own policies.', 'Marine weather: the Marsa server requests it from Stormglass. The nearest port is worked out on your phone; only the port number is sent, never your location.']],
       ['Security', ['We use encrypted connections (HTTPS) and strict access rules in the database so no user can see other users’ data beyond what is public. No method is 100% secure, however.']],
       ['Retention and deletion', [
         'We keep your data as long as your account exists.',

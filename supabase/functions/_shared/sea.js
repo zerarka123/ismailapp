@@ -1,0 +1,184 @@
+// Sea forecast logic shared by the server (supabase/functions/sea-forecast) and the app (src/lib/sea.js).
+// Plain JavaScript with no imports, so Deno (edge function), Vite (app) and Node (tests) can all load it.
+
+// One point at sea in front of each coastal wilaya (wilaya id = official code). Points on land return no wave data,
+// so the app never sends the phone's position: it picks the nearest of these points on the phone and sends its id.
+export const PORTS = [
+  { id: 13, ar: 'الغزوات', fr: 'Ghazaouet', lat: 35.13, lon: -1.87 },
+  { id: 46, ar: 'بني صاف', fr: 'Béni Saf', lat: 35.33, lon: -1.40 },
+  { id: 31, ar: 'وهران', fr: 'Oran', lat: 35.76, lon: -0.62 },
+  { id: 27, ar: 'مستغانم', fr: 'Mostaganem', lat: 35.97, lon: 0.06 },
+  { id: 2, ar: 'تنس', fr: 'Ténès', lat: 36.56, lon: 1.31 },
+  { id: 42, ar: 'تيبازة', fr: 'Tipaza', lat: 36.63, lon: 2.43 },
+  { id: 16, ar: 'الجزائر', fr: 'Alger', lat: 36.81, lon: 3.07 },
+  { id: 35, ar: 'بومرداس', fr: 'Boumerdès', lat: 36.80, lon: 3.53 },
+  { id: 15, ar: 'أزفون', fr: 'Azeffoun', lat: 36.92, lon: 4.42 },
+  { id: 6, ar: 'بجاية', fr: 'Béjaïa', lat: 36.78, lon: 5.12 },
+  { id: 18, ar: 'جيجل', fr: 'Jijel', lat: 36.85, lon: 5.77 },
+  { id: 21, ar: 'سكيكدة', fr: 'Skikda', lat: 36.93, lon: 6.92 },
+  { id: 23, ar: 'عنابة', fr: 'Annaba', lat: 36.93, lon: 7.80 },
+  { id: 36, ar: 'القالة', fr: 'El Kala', lat: 36.93, lon: 8.45 },
+];
+export const DEFAULT_PORT = 16;
+export const portById = (id) => PORTS.find((p) => p.id === Number(id)) || null;
+
+// Days shown, and how many of them are open without Marsa Plus (today + tomorrow).
+export const FORECAST_DAYS = 7;
+export const FREE_DAYS = 2;
+// Algeria is UTC+1 all year (no summer time).
+const TZ_OFFSET_MS = 60 * 60 * 1000;
+
+// Great-circle distance in km
+export function distanceKm(aLat, aLon, bLat, bLon) {
+  const r = Math.PI / 180;
+  const dLat = (bLat - aLat) * r;
+  const dLon = (bLon - aLon) * r;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(aLat * r) * Math.cos(bLat * r) * Math.sin(dLon / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.sqrt(h));
+}
+
+export function nearestPort(lat, lon) {
+  let best = null;
+  for (const p of PORTS) {
+    const d = distanceKm(lat, lon, p.lat, p.lon);
+    if (!best || d < best.km) best = { port: p, km: d };
+  }
+  return best;
+}
+
+// Sea state for small boats, from wave height (m) and wind (km/h), gusts counted at 80 %.
+export function seaLevel(wave, wind, gust) {
+  const w = wave ?? 0;
+  const v = Math.max(wind ?? 0, (gust ?? 0) * 0.8);
+  if (w >= 2.5 || v >= 50) return 'danger';
+  if (w >= 1.25 || v >= 35) return 'rough';
+  if (w >= 0.5 || v >= 20) return 'moderate';
+  return 'calm';
+}
+const RANK = { calm: 0, moderate: 1, rough: 2, danger: 3 };
+export const worse = (a, b) => (RANK[a] >= RANK[b] ? a : b);
+export const isGo = (level) => level === 'calm' || level === 'moderate';
+
+// Stormglass gives one value per source; "sg" is its own pick of the best source for that point.
+const SOURCES = ['sg', 'ecmwf', 'meteo', 'icon', 'dwd', 'noaa', 'meto'];
+function pick(v) {
+  if (v == null) return null;
+  if (typeof v === 'number') return v;
+  for (const s of SOURCES) if (typeof v[s] === 'number') return v[s];
+  const any = Object.values(v).find((x) => typeof x === 'number');
+  return any ?? null;
+}
+const r1 = (x) => (x == null ? null : Math.round(x * 10) / 10);
+const r0 = (x) => (x == null ? null : Math.round(x));
+const kmh = (ms) => (ms == null ? null : Math.round(ms * 3.6));
+
+// "2026-12-01T05:00:00+00:00" -> local "2026-12-01T06:00"
+export function localStamp(iso) {
+  const d = new Date(new Date(iso).getTime() + TZ_OFFSET_MS);
+  return d.toISOString().slice(0, 16);
+}
+export function localToday(now = Date.now()) {
+  return new Date(now + TZ_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+// Stormglass "hours" -> compact hours in Algerian time
+export function shapeHours(sgHours) {
+  return (sgHours || []).map((h) => {
+    const wave = r1(pick(h.waveHeight));
+    const wind = kmh(pick(h.windSpeed));
+    const gust = kmh(pick(h.gust));
+    return {
+      t: localStamp(h.time),
+      wave,
+      waveDir: r0(pick(h.waveDirection)),
+      period: r0(pick(h.wavePeriod)),
+      swell: r1(pick(h.swellHeight)),
+      swellDir: r0(pick(h.swellDirection)),
+      swellPeriod: r0(pick(h.swellPeriod)),
+      wind,
+      windDir: r0(pick(h.windDirection)),
+      gust,
+      temp: r0(pick(h.airTemperature)),
+      water: r0(pick(h.waterTemperature)),
+      pressure: r0(pick(h.airPressure)),
+      level: seaLevel(wave, wind, gust),
+    };
+  });
+}
+
+// Stormglass tide extremes -> [{ t, type: 'high'|'low', height }]
+export function shapeTides(data) {
+  return (data || []).map((x) => ({ t: localStamp(x.time), type: x.type === 'high' ? 'high' : 'low', height: r1(x.height) }));
+}
+
+// Sunrise / sunset (local "HH:MM") for a date and point, NOAA approximation (±1 min), no request needed.
+export function sunTimes(date, lat, lon) {
+  const rad = Math.PI / 180;
+  const d = new Date(`${date}T12:00:00Z`);
+  const n = Math.floor((d - Date.UTC(d.getUTCFullYear(), 0, 0)) / 86400000);
+  const g = (2 * Math.PI / 365) * (n - 1);
+  const eq = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+  const decl = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+  const cosH = (Math.cos(90.833 * rad) / (Math.cos(lat * rad) * Math.cos(decl))) - Math.tan(lat * rad) * Math.tan(decl);
+  if (cosH > 1 || cosH < -1) return { rise: null, set: null };
+  const ha = Math.acos(cosH) / rad;
+  const fmt = (minUtc) => {
+    const m = Math.round(minUtc + TZ_OFFSET_MS / 60000 + 1440) % 1440;
+    return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  };
+  return { rise: fmt(720 - 4 * (lon + ha) - eq), set: fmt(720 - 4 * (lon - ha) - eq) };
+}
+
+// Hours + tides -> days. Each day: summary (always) and, when open, its hours and tides.
+// Locked days (no Plus) keep only the date and the sea level, so a danger warning is never behind the paywall.
+export function buildDays(hours, tides, port, { plus = false, today = localToday() } = {}) {
+  const byDay = new Map();
+  for (const h of hours) {
+    const day = h.t.slice(0, 10);
+    if (day < today) continue;
+    if (!byDay.has(day)) byDay.set(day, []);
+    byDay.get(day).push(h);
+  }
+  const dates = [...byDay.keys()].sort().slice(0, FORECAST_DAYS);
+  return dates.map((date, i) => {
+    const hs = byDay.get(date);
+    const level = hs.reduce((lv, h) => worse(lv, h.level), 'calm');
+    const open = plus || i < FREE_DAYS;
+    if (!open) return { date, level, locked: true };
+    const vals = (k) => hs.map((h) => h[k]).filter((x) => x != null);
+    const max = (k) => (vals(k).length ? Math.max(...vals(k)) : null);
+    const min = (k) => (vals(k).length ? Math.min(...vals(k)) : null);
+    const sun = sunTimes(date, port.lat, port.lon);
+    return {
+      date,
+      level,
+      locked: false,
+      waveMax: max('wave'),
+      windMax: max('wind'),
+      gustMax: max('gust'),
+      tMin: min('temp'),
+      tMax: max('temp'),
+      water: vals('water')[0] ?? null,
+      sunrise: sun.rise,
+      sunset: sun.set,
+      hours: hs,
+      tides: (tides || []).filter((x) => x.t.slice(0, 10) === date),
+    };
+  });
+}
+
+// Advice for a day from the current hour on: is it a good time to go out, and until when / from when.
+// Returns { now, kind: 'go_all'|'go_until'|'wait_until'|'stay', at, waveMax, windMax }
+export function verdict(hours, nowStamp) {
+  const next = hours.filter((h) => h.t.slice(0, 13) >= nowStamp.slice(0, 13)).slice(0, 24);
+  if (!next.length) return null;
+  const nowLevel = next[0].level;
+  const waveMax = Math.max(...next.map((h) => h.wave ?? 0));
+  const windMax = Math.max(...next.map((h) => h.wind ?? 0));
+  if (isGo(nowLevel)) {
+    const bad = next.find((h) => !isGo(h.level));
+    return { now: nowLevel, kind: bad ? 'go_until' : 'go_all', at: bad ? bad.t.slice(11, 16) : null, waveMax, windMax };
+  }
+  const good = next.find((h) => isGo(h.level));
+  return { now: nowLevel, kind: good ? 'wait_until' : 'stay', at: good ? good.t.slice(11, 16) : null, waveMax, windMax };
+}

@@ -12,7 +12,8 @@
     "test:search": "node scripts/test-search.mjs",
     "android:setup": "node scripts/android-setup.mjs",
     "keystore": "node scripts/make-keystore.mjs",
-    "android:release": "node scripts/build-release.mjs"
+    "android:release": "node scripts/build-release.mjs",
+    "test:sea": "node scripts/test-sea.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.0.0",

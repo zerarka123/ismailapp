@@ -70,6 +70,9 @@ const EditListing = page(() => import('./pages/EditListing.jsx'));
 const EditBusiness = page(() => import('./pages/EditBusiness.jsx'));
 const News = page(() => import('./pages/News.jsx'));
 const NotFound = page(() => import('./pages/NotFound.jsx'));
+const Sea = page(() => import('./pages/Sea.jsx'));
+const SeaDay = page(() => import('./pages/SeaDay.jsx'));
+const Plus = page(() => import('./pages/Plus.jsx'));
 
 // A screen that could not be downloaded (no connection): say so instead of a blank page
 class PageBoundary extends Component {
@@ -165,6 +168,9 @@ function Shell() {
           <Route path="/support" element={<Support />} />
           <Route path="/notifications" element={<Notifications />} />
           <Route path="/news" element={<News />} />
+          <Route path="/sea" element={<Sea />} />
+          <Route path="/sea/:date" element={<SeaDay />} />
+          <Route path="/plus" element={<Plus />} />
           <Route path="/u/:id" element={<UserProfile />} />
           <Route path="/portfolio" element={<PortfolioManage />} />
           <Route path="/index.html" element={<Navigate to="/" replace />} />

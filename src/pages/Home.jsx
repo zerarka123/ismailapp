@@ -14,17 +14,7 @@ import LanguageSwitcher from '../components/LanguageSwitcher.jsx';
 import NotifyPrompt from '../components/NotifyPrompt.jsx';
 import { listAnnouncements, readIds } from '../lib/announcements';
 import { getBoatTypes } from '../lib/refData';
-import SeaStrip from '../components/SeaStrip.jsx';
 import SponsorsStrip from '../components/SponsorsStrip.jsx';
-
-const SEA_OPEN_KEY = 'marsa.sea.open';
-function savedSeaOpen() {
-  try {
-    return localStorage.getItem(SEA_OPEN_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
 
 // Latest admin announcement (last 30 days) as a small banner that opens "What's new"
 function NewsStrip() {
@@ -71,31 +61,20 @@ function SponsoredStrip() {
 }
 
 // Top of the home screen, shared by the market and the two guides (pages/HomePager.jsx): logo, language,
-// sea conditions, notifications and account. The sea strip opens right under it.
+// marine weather (/sea), notifications and account.
 export function HomeHeader() {
-  const { user, profile } = useAuth();
+  const { user } = useAuth();
   const { t } = useI18n();
   const { unread } = useNotifications();
-  const [seaOpen, setSeaOpen] = useState(savedSeaOpen);
-  function toggleSea() {
-    setSeaOpen((o) => {
-      try {
-        localStorage.setItem(SEA_OPEN_KEY, o ? '0' : '1');
-      } catch {
-        /* storage blocked */
-      }
-      return !o;
-    });
-  }
   return (
     <>
       <header className="head">
         <div className="brand"><img src="/logo.png" alt="" />{t('app.name')}</div>
         <div className="head-actions">
           <LanguageSwitcher />
-          <button className={`iconbtn weather ${seaOpen ? 'on' : ''}`} onClick={toggleSea} aria-label={t('fish.weather')} aria-expanded={seaOpen}>
+          <Link className="iconbtn weather" to="/sea" aria-label={t('sea.screen_title')}>
             <Icon name="cloud" />
-          </button>
+          </Link>
           <Link className="iconbtn" to={user ? '/notifications' : '/login?next=%2Fnotifications'} aria-label={t('notif.title')}>
             <Icon name="bell" />
             {unread > 0 && <span className="dot">{unread > 9 ? '9+' : unread}</span>}
@@ -105,8 +84,6 @@ export function HomeHeader() {
           </Link>
         </div>
       </header>
-
-      {seaOpen && <SeaStrip wilayaId={profile?.wilaya_id ?? null} />}
     </>
   );
 }

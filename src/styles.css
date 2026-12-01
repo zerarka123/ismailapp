@@ -264,23 +264,81 @@ a.lcard-img { text-decoration: none; }
 .iconbtn.weather { position: relative; }
 .iconbtn.weather.on { background: var(--primary); color: #fff; }
 
-/* sea-state strip (components/SeaStrip.jsx) */
-.sea { margin-top: 14px; background: #fff; border-radius: 20px; padding: 12px 12px 8px; box-shadow: var(--shadow); }
-.sea-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--deep); }
-.sea-head b { display: flex; align-items: center; gap: 6px; font-size: 15px; }
-.sea-port { border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; background: var(--bg); color: var(--ink); font-weight: 700; font-size: 13px; }
-.sea-days { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 10px 0 6px; }
-.sea-days::-webkit-scrollbar { display: none; }
-.sea-day { flex: none; width: 116px; scroll-snap-align: start; display: flex; flex-direction: column; gap: 3px; padding: 10px; border-radius: 16px; background: var(--bg); font-size: 12px; font-weight: 600; border-top: 4px solid var(--ok); }
-.sea-day.moderate { border-top-color: #e6a700; }
-.sea-day.rough { border-top-color: #e0662c; }
-.sea-day.danger { border-top-color: var(--danger); }
-.sea-date { font-weight: 800; font-size: 13px; color: var(--deep); }
-.sea-lvl { font-weight: 800; font-size: 12px; color: var(--ok); }
-.sea-lvl.moderate { color: #a87a00; }
-.sea-lvl.rough { color: #c2531e; }
-.sea-lvl.danger { color: var(--danger); }
-.sea-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+/* marine weather: /sea, /sea/:date, /plus (pages/Sea.jsx, SeaDay.jsx, Plus.jsx) */
+.grow { flex: 1; min-width: 0; }
+.seapage { display: flex; flex-direction: column; gap: 12px; }
+.seapage .topbar { margin-bottom: 0; }
+.seapage .msg { margin: 0; }
+.sea-where { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 16px; padding: 10px 14px; color: var(--primary); }
+.sea-where-text { flex: 1; min-width: 0; display: flex; flex-direction: column; color: var(--ink); line-height: 1.35; }
+.sea-where-text b { font-size: 15px; }
+.sea-where .mini { min-height: 36px; }
+.sea-select { height: 46px; }
+.sea-verdict { background: #0b2a4a; color: #fff; border-radius: 24px; padding: 18px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.sea-verdict-main { margin: 0; font-size: 24px; font-weight: 800; line-height: 1.35; }
+.sea-verdict p { margin: 0; font-size: 14px; color: #d6e6f5; line-height: 1.6; }
+.sea-pill { display: inline-block; font-weight: 800; font-size: 12px; padding: 3px 12px; border-radius: 999px; background: #2fb874; color: #06281a; }
+.sea-pill.moderate { background: var(--sand); color: var(--sand-ink); }
+.sea-pill.rough { background: #e07a1f; color: #2a1200; }
+.sea-pill.danger { background: var(--danger); color: #fff; }
+.sea-pill.plus { background: var(--sand); color: var(--sand-ink); }
+.sea-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.sea-tile { background: #fff; border-radius: 18px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; }
+.sea-tile-h { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; font-weight: 700; margin-bottom: 2px; }
+.sea-tile-h svg { color: var(--primary); }
+.sea-tile > b { font-size: 26px; font-weight: 800; line-height: 1.2; }
+.sea-tile > b small { font-size: 14px; }
+.sea-row-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sea-row-head b { font-size: 16px; }
+.sea-gap { margin-top: 4px; }
+.sea-timeline { display: flex; height: 14px; border-radius: 999px; overflow: hidden; margin-top: 12px; }
+.sea-timeline span { flex: 1; }
+.sea-timeline .ok, .sea-legend .ok { background: var(--ok); }
+.sea-timeline .careful, .sea-legend .careful { background: var(--sand); }
+.sea-timeline .no, .sea-legend .no { background: var(--danger); }
+.sea-ticks { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: 4px; }
+.sea-legend { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 8px; font-size: 12px; }
+.sea-legend span { display: flex; align-items: center; gap: 5px; }
+.sea-legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.sea-hours { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; }
+.sea-hours::-webkit-scrollbar { display: none; }
+.sea-hour { flex: none; width: 64px; background: #fff; border-radius: 16px; padding: 10px 4px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.sea-hour b { font-size: 13px; }
+.sea-bar { height: 56px; width: 14px; background: var(--bg); border-radius: 999px; display: flex; align-items: flex-end; overflow: hidden; }
+.sea-bar i, .sea-chart-col i { display: block; width: 100%; border-radius: 999px; background: #1e8e5a; min-height: 3px; }
+.sea-bar i.moderate, .sea-chart-col i.moderate { background: #d9a514; }
+.sea-bar i.rough, .sea-chart-col i.rough { background: #e07a1f; }
+.sea-bar i.danger, .sea-chart-col i.danger { background: var(--danger); }
+.sea-week { padding: 6px 14px; }
+.sea-week-title { display: block; font-size: 16px; margin: 8px 0 4px; }
+.sea-day-row { display: flex; align-items: center; gap: 10px; min-height: 48px; border-top: 1px solid #eef5fb; text-decoration: none; color: var(--ink); }
+.sea-day-name { width: 72px; font-weight: 700; font-size: 14px; }
+.sea-temp { width: 64px; text-align: end; }
+.sea-lock { display: flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 800; color: #7a5a00; }
+.sea-plus-card { display: flex; align-items: center; gap: 12px; background: var(--sand); color: var(--sand-ink); border-radius: 20px; padding: 14px 16px; text-decoration: none; line-height: 1.4; }
+.sea-foot { line-height: 1.7; margin: 4px 0 0; }
+.sea-advice { border: 2px solid #2fb874; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 0; }
+.sea-advice.moderate { border-color: var(--sand); }
+.sea-advice.rough { border-color: #e07a1f; }
+.sea-advice.danger { border-color: var(--danger); }
+.sea-advice p { margin: 0; font-weight: 700; line-height: 1.6; }
+.seapage .box { margin-top: 0; }
+.sea-chart { display: flex; align-items: flex-end; gap: 8px; height: 150px; margin-top: 12px; }
+.sea-chart-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%; font-size: 11px; font-weight: 800; }
+.sea-chart-col i { border-radius: 8px 8px 3px 3px; }
+.sea-chart-col small { color: var(--muted); font-weight: 600; }
+.sea-trow { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; padding: 9px 0; border-top: 1px solid #eef5fb; text-align: center; font-size: 13px; align-items: center; }
+.sea-trow.head { border-top: 0; font-size: 11px; font-weight: 700; color: var(--muted); }
+.sea-trow small { display: block; font-size: 10px; color: var(--muted); }
+.lv-calm { color: var(--ok); } .lv-moderate { color: #7a5a00; } .lv-rough { color: #b35400; } .lv-danger { color: var(--danger); }
+.plus-feats { padding: 6px 16px 12px; }
+.plus-feat { display: flex; gap: 12px; align-items: flex-start; padding: 11px 0; border-bottom: 1px solid #eef5fb; line-height: 1.45; }
+.plus-check { flex: none; width: 28px; height: 28px; border-radius: 50%; background: #e6f6ee; color: var(--ok); display: grid; place-items: center; }
+.plus-plans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.plus-plan { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: start; background: #fff; border: 1.5px solid var(--line); border-radius: 18px; padding: 16px 14px 12px; cursor: pointer; color: var(--ink); font-size: 14px; font-weight: 700; min-height: 96px; }
+.plus-plan b { font-size: 18px; }
+.plus-plan.on { border: 2.5px solid var(--primary); }
+.plus-best { position: absolute; top: -10px; inset-inline-end: 12px; background: var(--ok); color: #fff; font-size: 11px; font-weight: 800; padding: 2px 10px; border-radius: 999px; }
 .chips.wrap { flex-wrap: wrap; overflow: visible; padding-top: 4px; }
 .fish-hero { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; }
 .fish-big { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 130px; text-align: center; padding: 14px 8px; border-radius: 20px; background: linear-gradient(160deg, var(--primary), #0B2A4A); color: #fff; text-decoration: none; }
