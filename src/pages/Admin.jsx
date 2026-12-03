@@ -136,9 +136,20 @@ export default function Admin() {
   const [msg, setMsg] = useState(null);
   const isAdmin = !!profile?.is_admin;
 
+  // Every business, page by page (the server sends at most 1000 rows per request), so the count and the search cover all of them
+  const loadAllPros = async () => {
+    const rows = [];
+    for (let from = 0; ; from += 1000) {
+      const r = await supabase.from('professional_profiles').select(PRO_SELECT).order('created_at', { ascending: false }).range(from, from + 999);
+      if (r.error) return { data: rows, error: r.error };
+      rows.push(...(r.data || []));
+      if (!r.data || r.data.length < 1000) return { data: rows, error: null };
+    }
+  };
+
   const load = useCallback(async () => {
     const [a, b, c] = await Promise.all([
-      supabase.from('professional_profiles').select(PRO_SELECT).order('created_at', { ascending: false }).limit(200),
+      loadAllPros(),
       supabase.from('reports').select('id, reason, listing_id, professional_id, listings(title), professional_profiles(business_name)').eq('status', 'open').order('created_at', { ascending: false }).limit(100),
       supabase.from('plans').select('id, pro_type, name_ar, price_dzd, duration_days').order('id'),
     ]);
