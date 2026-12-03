@@ -67,6 +67,13 @@ export async function registerWebPush(ask = false) {
   if (Notification.permission !== 'granted') return false;
   const reg = await navigator.serviceWorker.ready;
   let sub = await reg.pushManager.getSubscription();
+  // Server keys changed (e.g. moved to a new server): drop the old subscription and subscribe again, silently
+  const oldKey = sub?.options?.applicationServerKey;
+  if (sub && oldKey && bytesToB64(oldKey) !== bytesToB64(b64ToBytes(VAPID))) {
+    await supabase.rpc('unregister_web_push', { p_endpoint: sub.endpoint }).then(() => {}, () => {});
+    await sub.unsubscribe().catch(() => {});
+    sub = null;
+  }
   if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID) });
   const { error } = await supabase.rpc('register_web_push', {
     p_endpoint: sub.endpoint,
