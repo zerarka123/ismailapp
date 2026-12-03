@@ -38,6 +38,7 @@ function fetchWithTimeout(input, init = {}) {
 }
 
 export const supabase = createClient(url, key, {
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' },
+  // storageKey: same name as before the move to api.marsadz.app, so signed-in users keep their session
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce', storageKey: 'sb-gtpwelsnccmxjuadjdmf-auth-token' },
   global: { fetch: fetchWithTimeout },
 });
