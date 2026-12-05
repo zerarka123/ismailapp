@@ -1,0 +1,324 @@
+import { useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useI18n } from '../i18n/index.jsx';
+import Icon from '../components/Icon.jsx';
+import SeaMapView from '../components/SeaMapView.jsx';
+import { goBack } from '../lib/goBack';
+import { getPosition } from '../lib/geo';
+import { verdict, nowStamp, dirKey, portById } from '../lib/sea';
+import { useCoast, useSeaGrid, usePointForecast, useSpots, inSeaBox, toward, windAgainstCurrent, beaufort, fmtPos } from '../lib/seaMap';
+import { num, goClass, portName } from './Sea.jsx';
+
+// Marine weather on a map ("خريطة البحر"): tap anywhere at sea for its forecast, layers for wind, rain,
+// currents and waves, spots saved on the phone. Port forecasts stay on /sea.
+
+const LAYERS = [
+  { id: 'wind', icon: 'wind' },
+  { id: 'rain', icon: 'cloud' },
+  { id: 'current', icon: 'wave' },
+  { id: 'wave', icon: 'drop' },
+];
+
+function Arrow({ deg, size = 18, cls = '' }) {
+  if (deg == null) return null;
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" style={{ transform: `rotate(${deg}deg)` }} className={`sm-arrow ${cls}`}>
+      <path d="M12 21V3M6 9l6-6 6 6" fill="none" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function Compass({ deg, label }) {
+  return (
+    <svg width="96" height="96" viewBox="0 0 96 96" role="img" aria-label={label} className="sm-compass">
+      <circle cx="48" cy="48" r="40" className="sm-compass-ring" />
+      <text x="48" y="17" textAnchor="middle" className="sm-compass-n">N</text>
+      <text x="83" y="52" textAnchor="middle">E</text>
+      <text x="48" y="87" textAnchor="middle">S</text>
+      <text x="13" y="52" textAnchor="middle">W</text>
+      {deg != null && (
+        <g transform={`rotate(${deg} 48 48)`}>
+          <path d="M48 76V24M38 34l10-12 10 12" className="sm-compass-arrow" />
+        </g>
+      )}
+    </svg>
+  );
+}
+
+export default function SeaMap() {
+  const { t, lang, locale } = useI18n();
+  const nav = useNavigate();
+  const coast = useCoast();
+  const grid = useSeaGrid();
+  const { spots, add, remove } = useSpots();
+  const [layer, setLayer] = useState('wind');
+  const [step, setStep] = useState(0);
+  const [picked, setPicked] = useState(null);
+  const [center, setCenter] = useState(null);
+  const [me, setMe] = useState(null);
+  const [sheet, setSheet] = useState('peek');
+  const [saving, setSaving] = useState(null); // point being saved as a spot
+  const [spotName, setSpotName] = useState('');
+  const [showSpots, setShowSpots] = useState(false);
+  const [msg, setMsg] = useState(null);
+  const fc = usePointForecast(picked);
+
+  const pick = (p) => {
+    if (!inSeaBox(p.lat, p.lon)) return setMsg(t('map.out_of_area'));
+    setMsg(null);
+    setPicked(p);
+    setSheet('peek');
+  };
+  const locate = async () => {
+    try {
+      const p = await getPosition();
+      const pos = { lat: p.lat, lon: p.lng };
+      setMe(pos);
+      setCenter({ ...pos, z: 160 });
+    } catch (e) {
+      setMsg(t(e?.message === 'denied' ? 'sea.gps_denied' : 'sea.gps_failed'));
+    }
+  };
+
+  const now = nowStamp();
+  const days = fc.data?.days || [];
+  const hours = days.filter((d) => !d.locked).flatMap((d) => d.hours || []);
+  const next = hours.filter((h) => h.t.slice(0, 13) >= now.slice(0, 13)).slice(0, 24);
+  const cur = next[0];
+  const v = verdict(hours, now);
+  const today = days[0];
+  const near = fc.data?.nearPort ? portById(fc.data.nearPort) : null;
+  const clash = next.find(windAgainstCurrent);
+  const rainNext = next.filter((_, i) => i % 3 === 0).slice(0, 8);
+  const rainMax = next.reduce((m, h) => Math.max(m, h.rain ?? 0), 0);
+  const rainAt = next.find((h) => (h.rain ?? 0) >= 0.5);
+  const dir = (deg) => (dirKey(deg) ? t(`sea.dir_${dirKey(deg)}`) : '–');
+  const stepTime = grid?.steps?.[step];
+  const stepLabel = stepTime ? new Date(`${stepTime}:00Z`).toLocaleString(locale, { weekday: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) : '';
+
+  const labels = useMemo(
+    () => ({ map: t('map.title'), loading: t('common.loading'), zoomIn: t('map.zoom_in'), zoomOut: t('map.zoom_out') }),
+    [t]
+  );
+
+  const saveSpot = () => {
+    const name = spotName.trim() || t('map.spot_default');
+    add({ name: name.slice(0, 40), lat: Number(saving.lat.toFixed(4)), lon: Number(saving.lon.toFixed(4)) });
+    setSaving(null);
+    setSpotName('');
+  };
+
+  return (
+    <div className="seamap">
+      <SeaMapView
+        coast={coast}
+        grid={grid}
+        step={step}
+        layer={layer}
+        center={center}
+        picked={picked}
+        spots={spots}
+        me={me}
+        onTap={pick}
+        onLongPress={(p) => inSeaBox(p.lat, p.lon) && setSaving(p)}
+        labels={labels}
+      />
+
+      <div className="seamap-top">
+        <div className="seamap-bar">
+          <button className="iconbtn" onClick={() => goBack(nav)} aria-label={t('common.back')}><Icon name="back" /></button>
+          <b className="grow">{t('map.title')}</b>
+          <button className="iconbtn" onClick={locate} aria-label={t('sea.my_location')}><Icon name="locate" /></button>
+          <button className="iconbtn" onClick={() => setShowSpots(true)} aria-label={t('map.my_spots')}><Icon name="star" /></button>
+        </div>
+        <div className="seamap-chips">
+          {LAYERS.map((l) => (
+            <button key={l.id} className={`chip ${layer === l.id ? 'on' : ''}`} onClick={() => setLayer(l.id)}>
+              <Icon name={l.icon} size={14} /> {t(`map.layer_${l.id}`)}
+            </button>
+          ))}
+        </div>
+        {msg && <p className="msg err seamap-msg">{msg}</p>}
+        {!picked && <p className="seamap-hint">{t('map.hint')}</p>}
+      </div>
+
+      <section className={`seamap-sheet ${picked ? sheet : 'closed'}`} aria-live="polite">
+        <button className="seamap-handle" onClick={() => setSheet(sheet === 'full' ? 'peek' : 'full')} aria-label={t(sheet === 'full' ? 'map.less' : 'map.more')}><i /></button>
+
+        {grid?.steps?.length > 1 && (
+          <div className="seamap-time" dir="ltr">
+            <b>{stepLabel}</b>
+            <input type="range" min="0" max={grid.steps.length - 1} value={step} onChange={(e) => setStep(Number(e.target.value))} aria-label={t('map.time')} />
+            <span className="muted small">+{(grid.steps.length - 1) * 3} h</span>
+          </div>
+        )}
+
+        {picked && (
+          <>
+            <div className="seamap-head">
+              <div className="grow">
+                <b>{near ? t('map.off_port', { km: fc.data?.nearKm ?? '–', port: portName(near, lang) }) : t('map.point')}</b>
+                <span className="muted small" dir="ltr">{fmtPos(picked.lat, picked.lon)}</span>
+              </div>
+              {cur && <span className={`sea-pill ${cur.level}`}>{t(`sea.${cur.level}`)}</span>}
+            </div>
+
+            {fc.loading && <p className="muted">{t('common.loading')}</p>}
+            {fc.error && <p className="msg err">{t(fc.error === 'land' ? 'map.on_land' : fc.error === 'out_of_area' ? 'map.out_of_area' : 'sea.unavailable')}</p>}
+            {fc.data?.stale && <p className="msg info">{t('sea.stale')}</p>}
+
+            {cur && (
+              <div className="sea-tiles seamap-mini">
+                <div className="sea-tile"><span className="sea-tile-h">{t('sea.wave')}</span><b dir="ltr">{num(cur.wave, 1)} {t('unit.m')}</b><span className="muted small">{dir(cur.waveDir)}</span></div>
+                <div className="sea-tile"><span className="sea-tile-h">{t('sea.wind')}</span><b dir="ltr">{num(cur.wind)} <Arrow deg={toward(cur.windDir)} size={14} /></b><span className="muted small">{t('sea.kmh')} · {dir(cur.windDir)}</span></div>
+                <div className="sea-tile"><span className="sea-tile-h">{t('sea.water')}</span><b dir="ltr">{num(cur.water)}°</b><span className="muted small">{t('sea.air')} {num(cur.temp)}°</span></div>
+              </div>
+            )}
+
+            <div className="seamap-actions">
+              <button className="btn" onClick={() => setSheet(sheet === 'full' ? 'peek' : 'full')}>{t(sheet === 'full' ? 'map.less' : 'map.more')}</button>
+              <button className="btn alt" onClick={() => setSaving(picked)}><Icon name="star" size={16} /> {t('map.save')}</button>
+            </div>
+
+            {sheet === 'full' && cur && (
+              <div className="seamap-full">
+                {v && (
+                  <section className="sea-verdict">
+                    <span className={`sea-pill ${cur.level}`}>{t('sea.now_is', { level: t(`sea.${cur.level}`) })}</span>
+                    <div className="sea-verdict-main">{t(`sea.${v.kind}`, { at: v.at })}</div>
+                    <p>{t('sea.max_next', { wave: num(v.waveMax, 1), wind: num(v.windMax) })}</p>
+                  </section>
+                )}
+
+                <div className="sm-grid">
+                  <div className="sm-card">
+                    <span className="sm-h">{t('sea.wind')}</span>
+                    <Compass deg={toward(cur.windDir)} label={t('sea.from', { dir: dir(cur.windDir) })} />
+                    <b className="sm-big" dir="ltr">{num(cur.wind)} <small>{t('sea.kmh')}</small></b>
+                    <span className="muted small">{t('sea.from', { dir: dir(cur.windDir) })} · {t('sea.gusts', { n: num(cur.gust) })}</span>
+                    <span className="sm-tag">{t('map.beaufort', { n: beaufort(cur.wind) })}</span>
+                  </div>
+                  <div className="sm-card">
+                    <span className="sm-h">{t('sea.wave')}</span>
+                    <div className="sm-wave">
+                      <span className="sm-gauge"><i className={goClass(cur.level)} style={{ height: `${Math.min(100, Math.round(((cur.wave ?? 0) / 3) * 100))}%` }} /></span>
+                      <span className="sm-scale" dir="ltr"><span>3 m</span><span>1.5</span><span>0</span></span>
+                      <Arrow deg={toward(cur.waveDir)} size={30} />
+                    </div>
+                    <b className="sm-big" dir="ltr">{num(cur.wave, 1)} <small>{t('unit.m')}</small></b>
+                    <span className="muted small">{dir(cur.waveDir)}{cur.period != null ? ` · ${t('sea.period_s', { n: cur.period })}` : ''}</span>
+                  </div>
+                  <div className="sm-card">
+                    <span className="sm-h">{t('sea.col_swell')}</span>
+                    <svg width="110" height="50" viewBox="0 0 120 60" aria-hidden="true" className="sm-swell">
+                      <path d="M4 22c10-12 20-12 30 0s20 12 30 0 20-12 30 0 16 8 22 4" />
+                      <path d="M4 42c10-12 20-12 30 0s20 12 30 0 20-12 30 0 16 8 22 4" className="light" />
+                    </svg>
+                    <b className="sm-big" dir="ltr">{num(cur.swell, 1)} <small>{t('unit.m')}</small></b>
+                    <span className="muted small">{dir(cur.swellDir)}{cur.swellPeriod != null ? ` · ${t('sea.period_s', { n: cur.swellPeriod })}` : ''}</span>
+                  </div>
+                  <div className="sm-card">
+                    <span className="sm-h">{t('sea.water')}</span>
+                    <b className="sm-big" dir="ltr">{num(cur.water)}°</b>
+                    <span className="muted small">{t('sea.air')} {num(cur.temp)}° {today && !today.locked ? `· ${t('sea.minmax', { min: num(today.tMin), max: num(today.tMax) })}` : ''}</span>
+                    {cur.pressure != null && <span className="muted small">{t('sea.pressure', { n: cur.pressure })}</span>}
+                  </div>
+                </div>
+
+                {cur.cur != null && (
+                  <div className="sm-card wide">
+                    <div className="sm-row">
+                      <Compass deg={cur.curDir} label={t('map.current')} />
+                      <div className="grow">
+                        <span className="sm-h">{t('map.current')}</span>
+                        <b className="sm-big" dir="ltr">{num(cur.cur, 1)} <small>{t('map.knots')}</small></b>
+                        <span className="muted small">{t('map.current_to', { dir: dir(cur.curDir), kmh: num((cur.cur ?? 0) * 1.852, 1) })}</span>
+                      </div>
+                    </div>
+                    {clash && <p className="sm-warn">{t('map.wind_vs_current', { at: clash.t.slice(11, 16) })}</p>}
+                  </div>
+                )}
+
+                <div className="sm-card wide">
+                  <span className="sm-h">{t('map.rain')}</span>
+                  <b>{rainAt ? t('map.rain_at', { at: rainAt.t.slice(11, 16), mm: num(rainMax, 1) }) : t('map.no_rain')}</b>
+                  <div className="sm-rain" dir="ltr">
+                    {rainNext.map((h) => (
+                      <span key={h.t}>
+                        <i style={{ height: `${Math.max(3, Math.min(100, Math.round(((h.rain ?? 0) / 3) * 100)))}%` }} className={(h.rain ?? 0) >= 1 ? 'hi' : ''} />
+                        <small>{h.t.slice(11, 13)}</small>
+                      </span>
+                    ))}
+                  </div>
+                  {cur.vis != null && <span className="muted small">{t('map.visibility', { km: num(cur.vis) })}</span>}
+                </div>
+
+                {today?.hours?.length > 0 && (
+                  <section className="box">
+                    <div className="sea-row-head"><b>{t('sea.best_time')}</b><span className="muted small" dir="ltr">00 → 24</span></div>
+                    <div className="sea-timeline" dir="ltr">
+                      {today.hours.map((h) => <span key={h.t} className={goClass(h.level)} />)}
+                    </div>
+                    <div className="sea-ticks" dir="ltr"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+                  </section>
+                )}
+
+                <div className="sea-hours">
+                  {next.filter((_, i) => i % 2 === 0).map((h) => (
+                    <div key={h.t} className="sea-hour">
+                      <span className="muted small">{h.t.slice(11, 13)}</span>
+                      <Arrow deg={toward(h.windDir)} cls={h.level} />
+                      <b dir="ltr">{num(h.wind)}</b>
+                      <span className="muted small" dir="ltr">{num(h.wave, 1)} {t('unit.m')}</span>
+                    </div>
+                  ))}
+                </div>
+
+                <p className="muted small center">
+                  {t('sea.source')}<br />{t('sea.safety')}<br />
+                  <Link className="linkbtn" to="/sea">{t('map.port_forecast')}</Link>
+                </p>
+              </div>
+            )}
+          </>
+        )}
+      </section>
+
+      {saving && (
+        <div className="seamap-modal" role="dialog" aria-modal="true" aria-label={t('map.new_spot')}>
+          <div className="seamap-modal-box">
+            <b>{t('map.new_spot')}</b>
+            <span className="muted small" dir="ltr">{fmtPos(saving.lat, saving.lon)}</span>
+            <label className="field">
+              <span>{t('map.spot_name')}</span>
+              <input className="input" value={spotName} maxLength={40} onChange={(e) => setSpotName(e.target.value)} placeholder={t('map.spot_default')} autoFocus />
+            </label>
+            <p className="muted small">{t('map.spot_private')}</p>
+            <div className="seamap-actions">
+              <button className="btn" onClick={saveSpot}>{t('map.save')}</button>
+              <button className="btn alt" onClick={() => setSaving(null)}>{t('common.cancel')}</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showSpots && (
+        <div className="seamap-modal" role="dialog" aria-modal="true" aria-label={t('map.my_spots')}>
+          <div className="seamap-modal-box">
+            <div className="seamap-bar"><b className="grow">{t('map.my_spots')}</b><button className="iconbtn" onClick={() => setShowSpots(false)} aria-label={t('common.close')}><Icon name="x" /></button></div>
+            {!spots.length && <p className="muted">{t('map.no_spots')}</p>}
+            {spots.map((sp) => (
+              <div key={sp.id} className="seamap-spot-row">
+                <button className="linkbtn grow" onClick={() => { setShowSpots(false); setCenter({ lat: sp.lat, lon: sp.lon, z: 160 }); pick({ lat: sp.lat, lon: sp.lon }); }}>
+                  <b>{sp.name}</b><br /><span className="muted small" dir="ltr">{fmtPos(sp.lat, sp.lon)}</span>
+                </button>
+                <button className="iconbtn" onClick={() => remove(sp.id)} aria-label={t('map.delete_spot')}><Icon name="trash" size={18} /></button>
+              </div>
+            ))}
+            <p className="muted small">{t('map.spot_private')}</p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
