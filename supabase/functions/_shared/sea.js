@@ -20,6 +20,31 @@ export const PORTS = [
   { id: 36, ar: 'القالة', fr: 'El Kala', lat: 36.93, lon: 8.45 },
 ];
 export const DEFAULT_PORT = 16;
+
+// Free points on the map: the Algerian sea area, and a grid of cells of CELL degrees (about 5 km). A point is
+// rounded to the centre of its cell before it leaves the phone, so the server never learns an exact spot, and
+// everyone fishing in the same cell shares one cached forecast (and one Stormglass call).
+export const SEA_BOX = { latMin: 35.0, latMax: 38.5, lonMin: -2.3, lonMax: 8.7 };
+export const CELL = 0.05;
+export const inSeaBox = (lat, lon) =>
+  Number.isFinite(lat) && Number.isFinite(lon) &&
+  lat >= SEA_BOX.latMin && lat <= SEA_BOX.latMax && lon >= SEA_BOX.lonMin && lon <= SEA_BOX.lonMax;
+export function cellOf(lat, lon) {
+  const snap = (x) => Math.round((Math.floor(x / CELL) * CELL + CELL / 2) * 1000) / 1000;
+  const cLat = snap(lat);
+  const cLon = snap(lon);
+  return { id: `${cLat.toFixed(3)}_${cLon.toFixed(3)}`, lat: cLat, lon: cLon };
+}
+
+// Fixed coarse grid for the map layers (wind, currents, rain arrows): refreshed by the server every few hours.
+export const GRID_STEP = 0.75;
+export function gridPoints() {
+  const out = [];
+  for (let lat = 35.5; lat <= 38.0; lat += GRID_STEP) {
+    for (let lon = -2.0; lon <= 8.5; lon += GRID_STEP) out.push({ lat: Math.round(lat * 100) / 100, lon: Math.round(lon * 100) / 100 });
+  }
+  return out;
+}
 export const portById = (id) => PORTS.find((p) => p.id === Number(id)) || null;
 
 // Days shown, and how many of them are open without Marsa Plus (today + tomorrow).
@@ -101,6 +126,10 @@ export function shapeHours(sgHours) {
       temp: r0(pick(h.airTemperature)),
       water: r0(pick(h.waterTemperature)),
       pressure: r0(pick(h.pressure)),
+      rain: r1(pick(h.precipitation)), // mm/h
+      vis: r0(pick(h.visibility)), // km
+      cur: r1(pick(h.currentSpeed) == null ? null : pick(h.currentSpeed) * 1.944), // knots
+      curDir: r0(pick(h.currentDirection)), // where the water goes, degrees
       level: seaLevel(wave, wind, gust),
     };
   });
