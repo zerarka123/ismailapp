@@ -45,11 +45,12 @@ def simplify(pts, tol):
         a, b = stack.pop()
         ax, ay = pts[a]; bx, by = pts[b]
         dx, dy = bx - ax, by - ay
-        n = (dx * dx + dy * dy) ** 0.5 or 1e-12
+        n = (dx * dx + dy * dy) ** 0.5
         best, idx = 0, None
         for i in range(a + 1, b):
             px, py = pts[i]
-            d = abs(dy * px - dx * py + bx * ay - by * ax) / n
+            # closed rings start and end on the same point: measure from that point instead
+            d = (abs(dy * px - dx * py + bx * ay - by * ax) / n) if n > 1e-12 else ((px - ax) ** 2 + (py - ay) ** 2) ** 0.5
             if d > best:
                 best, idx = d, i
         if idx is not None and best > tol:
