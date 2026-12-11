@@ -1,6 +1,7 @@
 // Supabase Edge Function: sea forecast ("الطقس البحري").
 //
-// POST { port: <wilaya id of a sea point> }   (optional Authorization: Bearer <user session>)
+// POST { port: <wilaya id of a sea point> }  or  { lat, lon } (a point on the map, rounded to its ~5 km cell)
+//      (optional Authorization: Bearer <user session>)
 // -> { port, fetchedAt, stale, plus, days: [...] }   see supabase/functions/_shared/sea.js (buildDays)
 //
 // 1) Only the 14 sea points in _shared/sea.js are accepted, never free coordinates: the Stormglass bill stays
@@ -14,7 +15,7 @@
 // Deploy:   supabase functions deploy sea-forecast --no-verify-jwt
 //           (visitors without an account get the free days; the session, when sent, is verified below)
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
-import { portById, shapeHours, shapeTides, buildDays, FORECAST_DAYS } from '../_shared/sea.js';
+import { portById, nearestPort, inSeaBox, cellOf, shapeHours, shapeTides, buildDays, FORECAST_DAYS } from '../_shared/sea.js';
 
 const CACHE_HOURS = 3;
 const TIDES_HOURS = 24;
@@ -23,6 +24,7 @@ const PARAMS = [
   'swellHeight', 'swellDirection', 'swellPeriod',
   'windSpeed', 'windDirection', 'gust',
   'airTemperature', 'waterTemperature', 'pressure',
+  'precipitation', 'visibility', 'currentSpeed', 'currentDirection',
 ].join(',');
 const SG = 'https://api.stormglass.io/v2';
 
@@ -99,14 +101,52 @@ async function forecast(port: { id: number; lat: number; lon: number }) {
   return { hours, tides, fetchedAt, stale };
 }
 
+// Forecast for a map cell (public.sea_cell_cache, same rules as the ports). Tides: those of the nearest port.
+async function cellForecast(cell: { id: string; lat: number; lon: number }) {
+  const { data: row } = await admin.from('sea_cell_cache').select('*').eq('cell', cell.id).maybeSingle();
+  const fresh = row?.fetched_at && Date.now() - new Date(row.fetched_at).getTime() < CACHE_HOURS * 3600e3;
+  if (fresh) return { hours: row.hours, fetchedAt: row.fetched_at, stale: false };
+  try {
+    const { start, end } = window();
+    const sg = await stormglass('/weather/point', { lat: cell.lat, lng: cell.lon, params: PARAMS, start, end });
+    const hours = shapeHours(sg.hours);
+    if (!hours.some((h: { wave: number | null }) => h.wave != null)) return { land: true };
+    const fetchedAt = new Date().toISOString();
+    await admin.from('sea_cell_cache').upsert({ cell: cell.id, hours, fetched_at: fetchedAt });
+    return { hours, fetchedAt, stale: false };
+  } catch (e) {
+    console.error(e);
+    if (row?.hours) return { hours: row.hours, fetchedAt: row.fetched_at, stale: true };
+    throw e;
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return json({ error: 'method' }, 405);
-  let body: { port?: number } = {};
+  let body: { port?: number; lat?: number; lon?: number } = {};
   try {
     body = await req.json();
   } catch {
     /* empty body */
+  }
+  if (body.port == null && body.lat != null) {
+    const lat = Number(body.lat);
+    const lon = Number(body.lon);
+    if (!inSeaBox(lat, lon)) return json({ error: 'out_of_area' }, 400);
+    const cell = cellOf(lat, lon);
+    try {
+      const [plus, fc] = await Promise.all([isPlus(req), cellForecast(cell)]);
+      if ('land' in fc) return json({ error: 'land' }, 422);
+      const near = nearestPort(cell.lat, cell.lon)!;
+      const { data: t } = await admin.from('sea_cache').select('tides').eq('port_id', near.port.id).maybeSingle();
+      const days = buildDays(fc.hours, t?.tides ?? [], { lat: cell.lat, lon: cell.lon }, { plus });
+      return json({ cell: cell.id, lat: cell.lat, lon: cell.lon, nearPort: near.port.id, nearKm: Math.round(near.km),
+        fetchedAt: fc.fetchedAt, stale: fc.stale, plus, days });
+    } catch (e) {
+      console.error(e);
+      return json({ error: 'unavailable' }, 503);
+    }
   }
   const port = portById(body.port);
   if (!port) return json({ error: 'bad_port' }, 400);

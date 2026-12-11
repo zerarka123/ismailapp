@@ -61,6 +61,7 @@ export default function Sea() {
           {sp.locating ? t('sea.locating') : t('sea.my_location')}
         </button>
       </div>
+      <Link className="btn sm sea-map-btn" to="/sea/map"><Icon name="pin" size={16} /> {t('map.open')}</Link>
       <select className="input sea-select" value={sp.port.id} onChange={(e) => sp.choose(e.target.value)} aria-label={t('sea.port')}>
         {PORTS.map((p) => <option key={p.id} value={p.id}>{portName(p, lang)}</option>)}
       </select>
