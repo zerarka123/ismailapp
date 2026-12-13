@@ -13,13 +13,15 @@ import { useCoast, useSeaGrid, usePointForecast, useSpots, inSeaBox, toward, win
 import { num, goClass, portName } from './Sea.jsx';
 
 // Marine weather on a map ("خريطة البحر"): tap anywhere at sea for its forecast, layers for wind, rain,
-// currents and waves, spots saved on the phone. Port forecasts stay on /sea.
+// currents, waves, pressure and temperature, spots saved on the phone. Port forecasts stay on /sea.
 
 const LAYERS = [
   { id: 'wind', icon: 'wind' },
   { id: 'rain', icon: 'cloud' },
   { id: 'current', icon: 'wave' },
   { id: 'wave', icon: 'drop' },
+  { id: 'pressure', icon: 'compass' },
+  { id: 'temp', icon: 'thermo' },
 ];
 
 function Arrow({ deg, size = 18, cls = '' }) {

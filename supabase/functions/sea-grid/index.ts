@@ -1,7 +1,7 @@
-// Supabase Edge Function: data for the map layers of the marine weather screen (wind, currents, rain, waves).
+// Supabase Edge Function: data for the map layers of the marine weather screen (wind, currents, rain, waves, pressure, air temperature).
 //
 // POST {}  ->  { fetchedAt, steps: ["2026-12-06T00:00", ...], points: [{ lat, lon, v: [[wind, windDir, wave,
-//              cur, curDir, rain], ...one per step] }] }
+//              cur, curDir, rain, pressure, airTemp], ...one per step] }] }
 //
 // A fixed coarse grid over the Algerian sea (_shared/sea.js gridPoints, about 60 points, the ones on land are
 // dropped) is fetched from Open-Meteo at most once every GRID_HOURS and kept in public.sea_grid (one row).
@@ -52,7 +52,7 @@ async function refresh() {
       const hours = all[k].filter((h: { t: string }) => h.t.slice(0, 13) >= from).slice(0, SPAN_HOURS).filter((_: unknown, i: number) => i % STEP_HOURS === 0);
       if (!hours.some((h: { wave: number | null }) => h.wave != null)) return; // on land
       if (!steps.length) steps = hours.map((h: { t: string }) => h.t);
-      points.push({ lat: p.lat, lon: p.lon, v: hours.map((h: Record<string, number | null>) => [h.wind, h.windDir, h.wave, h.cur, h.curDir, h.rain]) });
+      points.push({ lat: p.lat, lon: p.lon, v: hours.map((h: Record<string, number | null>) => [h.wind, h.windDir, h.wave, h.cur, h.curDir, h.rain, h.pressure, h.temp]) });
     });
     if (points.length) {
       await admin.from('sea_grid').update({ data: { steps, points }, fetched_at: new Date().toISOString() }).eq('id', 1);

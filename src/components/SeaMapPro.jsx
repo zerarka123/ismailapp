@@ -6,7 +6,7 @@ import { Protocol } from 'pmtiles';
 import { layers as baseLayers, namedFlavor } from '@protomaps/basemaps';
 import { SUPABASE_URL } from '../supabase';
 import { PLACES, MIN_Z } from '../lib/seaPlaces';
-import { FIELD, seaMask, neighbours, buildFields, sample, isSea, tintImage, TINT_ALPHA, FW, FH, merc, unmerc } from '../lib/seaField';
+import { isobars, FIELD, seaMask, neighbours, buildFields, sample, isSea, tintImage, TINT_ALPHA, FW, FH, merc, unmerc } from '../lib/seaField';
 
 // The professional sea map: OpenStreetMap base map (Protomaps, one file on Marsa's own server) drawn by MapLibre, and
 // on top of it the sea layers drawn like in the promo video (moving wind streaks, wave crests, pulsing current arrows,
@@ -148,6 +148,7 @@ export default function SeaMapPro({ coast, grid, step, layer, center, picked, sp
       if (!s.nb || !s.points?.length) { s.F = null; return; }
       s.F = buildFields(s.points, s.step, s.nb);
       s.tint = null;
+      s.iso = s.mask && s.layer === 'pressure' ? isobars(s.F, s.mask, 2) : null;
       if (!s.mask) return;
       const off = document.createElement('canvas');
       off.width = FW; off.height = FH;
@@ -223,6 +224,29 @@ export default function SeaMapPro({ coast, grid, step, layer, center, picked, sp
             const ang = Math.atan2(-cvv, cu), len = 6 + Math.min(1.6, st) * 9, pulse = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(x * 0.045 - t * 4.2 + y * 0.01));
             g.save(); g.translate(x, y); g.rotate(ang); g.strokeStyle = `rgba(220,255,245,${pulse})`;
             g.beginPath(); g.moveTo(-len, 0); g.lineTo(len, 0); g.moveTo(len - 5, -4); g.lineTo(len, 0); g.lineTo(len - 5, 4); g.stroke(); g.restore();
+          }
+        }
+      } else if (s.layer === 'pressure' && s.iso) {
+        // isobars every 2 hPa, the value written along each line a few times
+        g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 1.6;
+        g.font = '700 11px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        for (const [lv, segs] of s.iso) {
+          g.beginPath();
+          for (let k = 0; k < segs.length; k += 4) {
+            if (!inView(segs[k], segs[k + 1]) && !inView(segs[k + 2], segs[k + 3])) continue;
+            const [x0, y0] = P(segs[k], segs[k + 1]);
+            const [x1, y1] = P(segs[k + 2], segs[k + 3]);
+            g.moveTo(x0, y0); g.lineTo(x1, y1);
+          }
+          g.stroke();
+          const n = segs.length / 4;
+          for (const f of [0.2, 0.5, 0.8]) {
+            const k = Math.floor(n * f) * 4;
+            if (!inView(segs[k], segs[k + 1])) continue;
+            const [x, y] = P(segs[k], segs[k + 1]);
+            const tx = String(lv);
+            g.fillStyle = 'rgba(8,38,64,0.85)'; g.fillRect(x - 15, y - 8, 30, 16);
+            g.fillStyle = '#fff'; g.fillText(tx, x, y + 0.5);
           }
         }
       } else if (s.layer === 'wave') {
