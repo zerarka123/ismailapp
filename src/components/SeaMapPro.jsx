@@ -272,7 +272,7 @@ export default function SeaMapPro({ coast, grid, step, layer, center, picked, sp
       }
       // latitude / longitude grid with the numbers on the edges (to read a position, as on a GPS)
       {
-        const stepDeg = [10, 5, 2, 1, 0.5, 0.2, 0.1, 0.05, 0.02, 0.01].find((d) => d * pxDeg * Math.cos((36.5 * Math.PI) / 180) >= 60) || 0.01;
+        const stepDeg = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10].find((d) => d * pxDeg * Math.cos((36.5 * Math.PI) / 180) >= 60) || 10;
         const dec = stepDeg >= 1 ? 0 : stepDeg >= 0.1 ? 1 : 2;
         g.lineWidth = 1; g.strokeStyle = 'rgba(255,255,255,0.22)';
         g.font = '600 11px system-ui, sans-serif'; g.textBaseline = 'middle';
