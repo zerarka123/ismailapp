@@ -6,7 +6,7 @@ import { goBack } from '../lib/goBack';
 import { WEATHER_URL } from '../config';
 import { PORTS, useSeaForecast, useSeaPort, verdict, nowStamp, dirKey } from '../lib/sea';
 
-// "الطقس البحري": the screen behind the cloud button. Data from the sea-forecast edge function (Stormglass).
+// "الطقس البحري": the screen behind the cloud button. Data from the sea-forecast edge function (Open-Meteo).
 export const portName = (p, lang) => (lang === 'ar' ? p.ar : p.fr);
 export const num = (v, digits = 0) => (v == null ? '–' : Number(v).toFixed(digits));
 // sea level -> colour class used by bars, pills and the day list
@@ -61,7 +61,7 @@ export default function Sea() {
           {sp.locating ? t('sea.locating') : t('sea.my_location')}
         </button>
       </div>
-      {/* The map needs a paid Stormglass plan on the server; set VITE_SEA_MAP=1 at build time to show the button. */}
+      {/* The map data now comes from Open-Meteo on the server; set VITE_SEA_MAP=1 at build time to show the button. */}
       {import.meta.env.VITE_SEA_MAP === '1' && (
         <Link className="btn sm sea-map-btn" to="/sea/map"><Icon name="pin" size={16} /> {t('map.open')}</Link>
       )}

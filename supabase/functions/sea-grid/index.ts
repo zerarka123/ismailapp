@@ -4,19 +4,17 @@
 //              cur, curDir, rain], ...one per step] }] }
 //
 // A fixed coarse grid over the Algerian sea (_shared/sea.js gridPoints, about 60 points, the ones on land are
-// dropped) is fetched from Stormglass at most once every GRID_HOURS and kept in public.sea_grid (one row).
+// dropped) is fetched from Open-Meteo at most once every GRID_HOURS and kept in public.sea_grid (one row).
 // The refresh runs in the background: callers always get the last saved grid at once.
 // Nothing about the caller is sent anywhere: the request carries no position.
 //
-// Secrets: STORMGLASS_KEY (same as sea-forecast).   Deploy: supabase functions deploy sea-grid --no-verify-jwt
+// No secret is needed (Open-Meteo, free, non-commercial, CC BY 4.0).   Deploy: supabase functions deploy sea-grid --no-verify-jwt
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
-import { gridPoints, shapeHours } from '../_shared/sea.js';
+import { gridPoints, openMeteoHours, localStamp } from '../_shared/sea.js';
 
 const GRID_HOURS = 12; // weather models are updated every 6 to 12 h
 const STEP_HOURS = 3;
 const SPAN_HOURS = 48;
-const PARAMS = 'windSpeed,windDirection,waveHeight,currentSpeed,currentDirection,precipitation';
-const SG = 'https://api.stormglass.io/v2';
 
 const CORS = {
   'access-control-allow-origin': '*',
@@ -33,15 +31,6 @@ const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE
   auth: { persistSession: false },
 });
 
-async function point(lat: number, lon: number, start: number, end: number) {
-  const key = Deno.env.get('STORMGLASS_KEY');
-  if (!key) throw new Error('STORMGLASS_KEY is not set');
-  const q = new URLSearchParams({ lat: String(lat), lng: String(lon), params: PARAMS, start: String(start), end: String(end) });
-  const res = await fetch(`${SG}/weather/point?${q}`, { headers: { Authorization: key }, signal: AbortSignal.timeout(20000) });
-  if (!res.ok) throw new Error(`stormglass ${res.status} ${(await res.text()).slice(0, 200)}`);
-  return shapeHours((await res.json()).hours);
-}
-
 async function refresh() {
   // one refresh at a time: claim the row for 10 minutes
   const claim = new Date(Date.now() - 10 * 60e3).toISOString();
@@ -53,21 +42,18 @@ async function refresh() {
     .select('id');
   if (!got?.length) return;
   try {
-    const start = Math.floor(Date.now() / 3600e3) * 3600;
-    const end = start + SPAN_HOURS * 3600;
+    // one batch for the whole grid (2 requests per 25 points), from the current hour, every STEP_HOURS
+    const grid = gridPoints();
+    const from = localStamp(new Date().toISOString()).slice(0, 13);
     let steps: string[] = [];
     const points = [];
-    for (const p of gridPoints()) {
-      try {
-        const hours = (await point(p.lat, p.lon, start, end)).filter((_: unknown, i: number) => i % STEP_HOURS === 0);
-        if (!hours.some((h: { wave: number | null }) => h.wave != null)) continue; // on land
-        if (!steps.length) steps = hours.map((h: { t: string }) => h.t);
-        points.push({ lat: p.lat, lon: p.lon, v: hours.map((h: Record<string, number | null>) => [h.wind, h.windDir, h.wave, h.cur, h.curDir, h.rain]) });
-      } catch (e) {
-        console.error('grid point', p, String(e));
-        if (String(e).includes(' 402 ') || String(e).includes(' 429 ')) break; // quota: keep what we have
-      }
-    }
+    const all = await openMeteoHours(grid, Math.ceil(SPAN_HOURS / 24) + 1);
+    grid.forEach((p, k) => {
+      const hours = all[k].filter((h: { t: string }) => h.t.slice(0, 13) >= from).slice(0, SPAN_HOURS).filter((_: unknown, i: number) => i % STEP_HOURS === 0);
+      if (!hours.some((h: { wave: number | null }) => h.wave != null)) return; // on land
+      if (!steps.length) steps = hours.map((h: { t: string }) => h.t);
+      points.push({ lat: p.lat, lon: p.lon, v: hours.map((h: Record<string, number | null>) => [h.wind, h.windDir, h.wave, h.cur, h.curDir, h.rain]) });
+    });
     if (points.length) {
       await admin.from('sea_grid').update({ data: { steps, points }, fetched_at: new Date().toISOString() }).eq('id', 1);
     }

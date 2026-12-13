@@ -1,6 +1,6 @@
 // Checks the sea forecast logic shared by the app and the server: node scripts/test-sea.mjs
 import assert from 'node:assert/strict';
-import { PORTS, nearestPort, seaLevel, shapeHours, shapeTides, buildDays, verdict, sunTimes, localStamp, FREE_DAYS } from '../supabase/functions/_shared/sea.js';
+import { PORTS, nearestPort, seaLevel, shapeHours, shapeOpenMeteo, shapeTides, buildDays, verdict, sunTimes, localStamp, FREE_DAYS } from '../supabase/functions/_shared/sea.js';
 
 // levels
 assert.equal(seaLevel(0.3, 10, 15), 'calm');
@@ -45,6 +45,23 @@ assert.equal(hours[0].wind, 14);
 assert.equal(hours[0].wave, 0.4);
 const tides = shapeTides([{ time: '2026-12-01T06:12:00+00:00', type: 'high', height: 0.31 }]);
 assert.deepEqual(tides[0], { t: '2026-12-01T07:12', type: 'high', height: 0.3 });
+
+// Open-Meteo shape: marine + weather answers -> same hours
+const omT = ['2026-12-13T00:00', '2026-12-13T01:00'];
+const om = shapeOpenMeteo(
+  { hourly: { time: omT, wave_height: [0.94, 1.52], wave_direction: [350, 10], wave_period: [6, 7], ocean_current_velocity: [1.852, 3.704], ocean_current_direction: [90, 100], sea_surface_temperature: [17.2, 17.1] } },
+  { hourly: { time: omT, wind_speed_10m: [12.4, 36], wind_direction_10m: [200, 210], wind_gusts_10m: [20, 40], temperature_2m: [14.6, 14], pressure_msl: [1018.4, 1018], precipitation: [0, 0.34], visibility: [24000, 18000] } },
+);
+assert.equal(om[0].t, '2026-12-13T00:00');
+assert.equal(om[0].wave, 0.9);
+assert.equal(om[0].wind, 12);
+assert.equal(om[0].cur, 1); // 1.852 km/h = 1 knot
+assert.equal(om[0].pressure, 1018);
+assert.equal(om[0].vis, 24);
+assert.equal(om[1].rain, 0.3);
+assert.equal(om[0].level, 'moderate');
+assert.equal(om[1].level, 'rough');
+assert.equal(shapeOpenMeteo(null, null).length, 0);
 
 const port = PORTS.find((p) => p.id === 42);
 const free = buildDays(hours, tides, port, { plus: false, today: '2026-12-01' });
