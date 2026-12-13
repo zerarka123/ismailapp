@@ -13,11 +13,16 @@ export function viaCdn(url) {
 export const publicUrl = (bucket, path) => viaCdn(supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl);
 
 // Small copies for lists and grids. A photo uploaded with a small copy is stored as ".../t-<id>.<ext>" next to
-// ".../t-<id>.thumb.<ext>"; older photos (no "t-") have no small copy and keep using the full picture.
+// ".../t-<id>.thumb.<ext>". Older photos (no "t-") have no stored small copy: through the Cloudflare address
+// (VITE_MEDIA_BASE) they are shrunk on the server and cached (functions/m, "?w="), otherwise the full picture is used.
 const THUMB_SIDE = 480;
 const hasThumb = (path) => typeof path === 'string' && /(^|\/)t-[^/]+$/.test(path) && !/\.thumb\.\w+$/.test(path);
 export const thumbPath = (path) => path.replace(/\.(\w+)$/, '.thumb.$1');
-export const thumbUrl = (bucket, path) => publicUrl(bucket, hasThumb(path) ? thumbPath(path) : path);
+export function thumbUrl(bucket, path) {
+  if (hasThumb(path)) return publicUrl(bucket, thumbPath(path));
+  const url = publicUrl(bucket, path);
+  return MEDIA_BASE && typeof url === 'string' && url.startsWith(`${MEDIA_BASE}/`) ? `${url}?w=${THUMB_SIDE}` : url;
+}
 const withThumbs = (paths) => paths.flatMap((p) => (hasThumb(p) ? [p, thumbPath(p)] : [p]));
 
 // Validate, downscale (max 1600px, same sharpness as before) and re-encode: WebP when the phone can make it

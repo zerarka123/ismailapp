@@ -7,11 +7,17 @@ import { supabaseConfig } from '../_lib/seo.js';
 // Privacy: users can delete their files, so copies are kept for one day only, and an R2 copy is served only while
 // the original still exists in Supabase (checked at most once a day per file and location).
 const BUCKETS = new Set(['listing-images', 'pro-images', 'portfolio-videos', 'announcements']);
+// "?w=480": a smaller copy made by the server's image service (imgproxy), for photos uploaded before stored thumbnails
+const IMAGE_BUCKETS = new Set(['listing-images', 'pro-images', 'announcements']);
+const WIDTHS = new Set(['240', '480', '960']);
 const DAY = 86400;
+// File names are unique and never overwritten, so phones may keep them longer than Cloudflare does
+const BROWSER_MAX_AGE = 7 * DAY;
+const EDGE = { cacheEverything: true, cacheTtl: DAY, cacheTtlByStatus: { '200-299': DAY, '404': 60, '500-599': 0 } };
 
 function finish(res) {
   const out = new Response(res.body, res);
-  if (res.ok) out.headers.set('Cache-Control', `public, max-age=${DAY}`);
+  if (res.ok) out.headers.set('Cache-Control', `public, max-age=${BROWSER_MAX_AGE}`);
   out.headers.set('Access-Control-Allow-Origin', '*'); // the Android app (Capacitor) loads these from another origin
   out.headers.set('X-Content-Type-Options', 'nosniff');
   return out;
@@ -62,7 +68,23 @@ export async function onRequestGet(context) {
     return new Response('Not found', { status: 404 });
   }
 
-  const target = `${cfg.base}/storage/v1/object/public/${bucket}/${rest.map(encodeURIComponent).join('/')}`;
+  const objectPath = `${bucket}/${rest.map(encodeURIComponent).join('/')}`;
+  const target = `${cfg.base}/storage/v1/object/public/${objectPath}`;
+
+  // Smaller copy of an older photo. Any failure (image service off, unknown format) falls back to the original below.
+  const w = new URL(request.url).searchParams.get('w');
+  if (w && WIDTHS.has(w) && IMAGE_BUCKETS.has(bucket)) {
+    try {
+      const small = await fetch(`${cfg.base}/storage/v1/render/image/public/${objectPath}?width=${w}&quality=70`, {
+        headers: { Accept: 'image/webp,image/*' },
+        cf: EDGE,
+      });
+      const type = small.headers.get('content-type') || '';
+      if (small.ok && type.startsWith('image/')) return finish(small);
+    } catch {
+      /* fall back to the original */
+    }
+  }
   const r2 = env.MEDIA && typeof env.MEDIA.get === 'function' ? env.MEDIA : null;
 
   if (r2) {
@@ -90,9 +112,6 @@ export async function onRequestGet(context) {
   const headers = {};
   const range = request.headers.get('Range');
   if (range) headers.Range = range; // lets <video> seek
-  const upstream = await fetch(target, {
-    headers,
-    cf: { cacheEverything: true, cacheTtl: DAY, cacheTtlByStatus: { '200-299': DAY, '404': 60, '500-599': 0 } },
-  });
+  const upstream = await fetch(target, { headers, cf: EDGE });
   return finish(upstream);
 }
