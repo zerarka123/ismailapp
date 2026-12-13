@@ -601,6 +601,9 @@ input[type='date'].input::-webkit-date-and-time-value { text-align: start; }
 .seamap-wave { fill-opacity: 0.35; }
 .seamap-wave.w0 { fill: #9cc8e6; } .seamap-wave.w1 { fill: #5fa6d8; } .seamap-wave.w2 { fill: #f4c95d; } .seamap-wave.w3 { fill: #e8730c; } .seamap-wave.w4 { fill: #c0392b; }
 .seamap-spot { fill: #0e2740; stroke: #fff; stroke-width: 2; }
+.seamap-place { fill: #5b6b7c; }
+.seamap-place-label { font-size: 11px; font-weight: 600; fill: #3a4a5a; paint-order: stroke; stroke: #fff; stroke-width: 3px; }
+.seamap-place-label.big { font-size: 13px; font-weight: 800; fill: #0e2740; }
 .seamap-spot-label { font-size: 12px; font-weight: 700; fill: #0e2740; paint-order: stroke; stroke: #fff; stroke-width: 3px; }
 .seamap-me { fill: #1a73e8; stroke: #fff; stroke-width: 3; }
 .seamap-me-halo { fill: rgba(26, 115, 232, 0.18); }

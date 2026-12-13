@@ -122,6 +122,7 @@ export default function SeaMap() {
         onTap={pick}
         onLongPress={(p) => inSeaBox(p.lat, p.lon) && setSaving(p)}
         labels={labels}
+        lang={lang}
       />
 
       <div className="seamap-top">
