@@ -103,7 +103,7 @@ export default function SeaMap() {
   const stepLabel = stepTime ? new Date(`${stepTime}:00Z`).toLocaleString(locale, { weekday: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) : '';
 
   const labels = useMemo(
-    () => ({ map: t('map.title'), loading: t('common.loading'), zoomIn: t('map.zoom_in'), zoomOut: t('map.zoom_out') }),
+    () => ({ map: t('map.title'), loading: t('common.loading'), zoomIn: t('map.zoom_in'), zoomOut: t('map.zoom_out'), layerName: Object.fromEntries(LAYERS.map((l) => [l.id, t(`map.layer_${l.id}`)])), kn: t('map.unit_kn') }),
     [t]
   );
 

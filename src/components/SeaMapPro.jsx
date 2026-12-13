@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
@@ -6,7 +6,7 @@ import { Protocol } from 'pmtiles';
 import { layers as baseLayers, namedFlavor } from '@protomaps/basemaps';
 import { SUPABASE_URL } from '../supabase';
 import { PLACES, MIN_Z } from '../lib/seaPlaces';
-import { isobars, FIELD, seaMask, neighbours, buildFields, sample, isSea, tintImage, TINT_ALPHA, FW, FH, merc, unmerc } from '../lib/seaField';
+import { legendOf, isobars, FIELD, seaMask, neighbours, buildFields, sample, isSea, tintImage, TINT_ALPHA, FW, FH, merc, unmerc } from '../lib/seaField';
 
 // The professional sea map: OpenStreetMap base map (Protomaps, one file on Marsa's own server) drawn by MapLibre, and
 // on top of it the sea layers drawn like in the promo video (moving wind streaks, wave crests, pulsing current arrows,
@@ -65,6 +65,7 @@ const PIN = '<svg width="28" height="38" viewBox="-14 -38 28 38"><path d="M0 0C-
 export default function SeaMapPro({ coast, grid, step, layer, center, picked, spots, me, onTap, onLongPress, labels, lang, onFail }) {
   const box = useRef(null);
   const S = useRef({}); // everything the animation loop needs, kept out of React state
+  const [key, setKey] = useState(null); // colour key shown at the side
   const cb = useRef({});
   cb.current = { onTap, onLongPress, onFail };
 
@@ -147,6 +148,7 @@ export default function SeaMapPro({ coast, grid, step, layer, center, picked, sp
       s.dirty = false;
       if (!s.nb || !s.points?.length) { s.F = null; return; }
       s.F = buildFields(s.points, s.step, s.nb);
+      if (s.mask) { const lg = legendOf(s.layer, s.F, s.mask); setKey({ layer: s.layer, unit: lg.unit, lo: lg.lo, hi: lg.hi, stops: Array.from({ length: 9 }, (_, k) => { const c = lg.colorAt(1 - k / 8); return `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${Math.max(0.25, c[3]).toFixed(2)})`; }).join(',') }); }
       s.tint = null;
       s.iso = s.mask && s.layer === 'pressure' ? isobars(s.F, s.mask) : null;
       if (!s.mask) return;
@@ -318,6 +320,22 @@ export default function SeaMapPro({ coast, grid, step, layer, center, picked, sp
   return (
     <div className="seamap-view seamap-pro">
       <div ref={box} className="seamap-gl" aria-label={labels.map} role="application" />
+      {key && (
+        <div className="seamap-key" aria-hidden="true">
+          <b>{labels.layerName?.[key.layer]}</b>
+          <div className="seamap-key-row">
+            <div className="seamap-key-bar" style={{ background: `linear-gradient(to bottom, ${key.stops})` }} />
+            <div className="seamap-key-ticks" dir="ltr">
+              {[1, 0.75, 0.5, 0.25, 0].map((f) => {
+                const v = key.lo + (key.hi - key.lo) * f;
+                const txt = key.hi - key.lo > 20 ? Math.round(v) : key.hi - key.lo > 4 ? v.toFixed(0) : v.toFixed(1);
+                return <span key={f}>{txt}</span>;
+              })}
+            </div>
+          </div>
+          <i>{key.unit === 'kn' ? labels.kn : key.unit}</i>
+        </div>
+      )}
       <div className="seamap-zoom">
         <button type="button" className="iconbtn" aria-label={labels.zoomIn} onClick={() => zoomBy(1.6)}>+</button>
         <button type="button" className="iconbtn" aria-label={labels.zoomOut} onClick={() => zoomBy(1 / 1.6)}>−</button>

@@ -139,11 +139,15 @@ export function ramp(stops, v) {
 // the colour image of one layer: FW x FH pixels, transparent over land
 // pressure and temperature barely vary over a day, so their colours are spread over the range actually present
 const SPREAD = [[0, [60, 60, 170, 1]], [0.25, [50, 130, 200, 1]], [0.5, [70, 185, 170, 1]], [0.75, [225, 190, 80, 1]], [1, [215, 80, 70, 1]]];
-function spread(arr, mask, minSpan) {
+export function spreadRange(arr, mask, minSpan) {
   let lo = Infinity, hi = -Infinity;
   for (let c = 0; c < FW * FH; c++) if (mask[c]) { lo = Math.min(lo, arr[c]); hi = Math.max(hi, arr[c]); }
   const mid = (lo + hi) / 2, span = Math.max(hi - lo, minSpan);
-  return (v) => ramp(SPREAD, (v - (mid - span / 2)) / span);
+  return { lo: mid - span / 2, hi: mid + span / 2 };
+}
+function spread(arr, mask, minSpan) {
+  const { lo, hi } = spreadRange(arr, mask, minSpan);
+  return (v) => ramp(SPREAD, (v - lo) / (hi - lo));
 }
 export function tintImage(layer, F, mask) {
   const img = new ImageData(FW, FH);
@@ -195,4 +199,15 @@ export function isobars(F, mask, every) {
     if (segs.length) out.set(lv, segs);
   }
   return out;
+}
+
+// colour key of a layer: value range, unit and the colour at each point of the range (0 = low, 1 = high)
+export function legendOf(layer, F, mask) {
+  const fixed = (stops, unit, lo = stops[0][0], hi = stops[stops.length - 1][0]) => ({ unit, lo, hi, colorAt: (t) => ramp(stops, lo + t * (hi - lo)) });
+  if (layer === 'wind') return fixed(R_WIND, 'km/h', 0, 40);
+  if (layer === 'current') return fixed(R_CUR, 'kn', 0, 1.1);
+  if (layer === 'wave') return fixed(R_WAVE, 'm', 0.2, 3);
+  if (layer === 'rain') return fixed(R_RAIN, 'mm/h', 0, 6);
+  const r = layer === 'pressure' ? spreadRange(F.pres, mask, 4) : spreadRange(F.temp, mask, 5);
+  return { unit: layer === 'pressure' ? 'hPa' : '°C', lo: r.lo, hi: r.hi, colorAt: (t) => ramp(SPREAD, t) };
 }

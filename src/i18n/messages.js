@@ -892,6 +892,7 @@ export const MESSAGES = {
   'map.layer_rain': ['المطر', 'Pluie', 'Rain'],
   'map.layer_current': ['التيارات', 'Courants', 'Currents'],
   'map.layer_wave': ['الموج', 'Vagues', 'Waves'],
+  'map.unit_kn': ['عقدة', 'nd', 'kn'],
   'map.layer_pressure': ['الضغط', 'Pression', 'Pressure'],
   'map.layer_temp': ['الحرارة', 'Température', 'Temperature'],
   'map.time': ['الوقت', 'Heure', 'Time'],

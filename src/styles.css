@@ -687,3 +687,11 @@ input[type='date'].input::-webkit-date-and-time-value { text-align: start; }
 .seamap-spot-row .linkbtn { color: var(--ink); text-align: start; font-weight: 400; }
 
 .seamap-top b.grow { color: #fff; text-shadow: 0 1px 4px rgba(4, 20, 38, 0.9); }
+
+/* colour key (legend) of the layer, on the side of the map */
+.seamap-key { position: absolute; inset-inline-end: 12px; bottom: 120px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 8px 6px; background: rgba(8, 38, 64, 0.78); border-radius: 12px; color: #fff; pointer-events: none; font-size: 11px; backdrop-filter: blur(3px); }
+.seamap-key b { font-size: 11px; font-weight: 700; }
+.seamap-key i { font-style: normal; opacity: 0.85; }
+.seamap-key-row { display: flex; gap: 6px; height: 130px; }
+.seamap-key-bar { width: 12px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.35); background-color: #0b2a47; }
+.seamap-key-ticks { display: flex; flex-direction: column; justify-content: space-between; font-weight: 600; line-height: 1; text-align: start; min-width: 24px; }
