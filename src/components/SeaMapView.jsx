@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toward } from '../lib/seaMap';
-import { PLACES } from '../lib/seaPlaces';
+import { PLACES, MIN_Z } from '../lib/seaPlaces';
 
 // A small map of the Algerian sea drawn in SVG: coastlines from Marsa's server, no map service abroad.
 // One finger pans, two fingers (or the wheel) zoom, a tap picks a point, a long press asks to save a spot.
@@ -160,12 +160,12 @@ export default function SeaMapView({ coast, grid, step, layer, center, picked, s
           </g>
         ))}
         {PLACES.map((pl) => {
-          if (!pl.big && view.z < 90) return null;
+          if (view.z < MIN_Z[pl.tier]) return null;
           const [x, y] = proj(pl.lon, pl.lat);
           return inView(x, y) && (
             <g key={pl.fr} transform={`translate(${x.toFixed(0)} ${y.toFixed(0)})`} pointerEvents="none">
               <circle r="3.5" className="seamap-place" />
-              <text y="15" textAnchor="middle" className={`seamap-place-label${pl.big ? ' big' : ''}`}>{lang === 'ar' ? pl.ar : pl.fr}</text>
+              <text y="15" textAnchor="middle" className={`seamap-place-label${pl.tier === 1 ? ' big' : ''}`}>{lang === 'ar' ? pl.ar : pl.fr}</text>
             </g>
           );
         })}
