@@ -4,29 +4,21 @@
 //      (optional Authorization: Bearer <user session>)
 // -> { port, fetchedAt, stale, plus, days: [...] }   see supabase/functions/_shared/sea.js (buildDays)
 //
-// 1) Only the 14 sea points in _shared/sea.js are accepted, never free coordinates: the Stormglass bill stays
-//    bounded (one cached answer per point) and the phone's position never leaves the phone.
-// 2) Weather + waves come from Stormglass and are cached in public.sea_cache for CACHE_HOURS; tides for a day.
-//    If Stormglass fails, the last cached answer is served with stale: true.
+// 1) Only the 14 sea points in _shared/sea.js (and map cells of ~5 km) are accepted, never exact coordinates: the
+//    phone's position never leaves the phone, and one cached answer is shared by everyone in the same cell.
+// 2) Weather + waves come from Open-Meteo (free, non-commercial, CC BY 4.0) and are cached in public.sea_cache for
+//    CACHE_HOURS. Tides are not provided by Open-Meteo: the app shows "no data" for them.
+//    If Open-Meteo fails, the last cached answer is served with stale: true.
 // 3) Marsa Plus (public.plus_subscriptions) opens all 7 days; without it, today and tomorrow are open and the
 //    other days keep only their sea level (danger warnings are never hidden).
 //
-// Secrets:  supabase secrets set STORMGLASS_KEY=<key from stormglass.io>
+// No secret is needed.
 // Deploy:   supabase functions deploy sea-forecast --no-verify-jwt
 //           (visitors without an account get the free days; the session, when sent, is verified below)
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
-import { portById, nearestPort, inSeaBox, cellOf, shapeHours, shapeTides, buildDays, FORECAST_DAYS } from '../_shared/sea.js';
+import { portById, nearestPort, inSeaBox, cellOf, openMeteoHours, buildDays, FORECAST_DAYS } from '../_shared/sea.js';
 
 const CACHE_HOURS = 3;
-const TIDES_HOURS = 24;
-const PARAMS = [
-  'waveHeight', 'waveDirection', 'wavePeriod',
-  'swellHeight', 'swellDirection', 'swellPeriod',
-  'windSpeed', 'windDirection', 'gust',
-  'airTemperature', 'waterTemperature', 'pressure',
-  'precipitation', 'visibility', 'currentSpeed', 'currentDirection',
-].join(',');
-const SG = 'https://api.stormglass.io/v2';
 
 const CORS = {
   'access-control-allow-origin': '*',
@@ -39,23 +31,6 @@ const json = (data: unknown, status = 200) =>
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
   auth: { persistSession: false },
 });
-
-// From local midnight today (Algeria, UTC+1) to the end of the 7th day
-function window() {
-  const now = new Date();
-  const localMidnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), -1);
-  const start = now.getTime() - localMidnight >= 24 * 3600e3 ? localMidnight + 24 * 3600e3 : localMidnight;
-  return { start: Math.floor(start / 1000), end: Math.floor((start + FORECAST_DAYS * 24 * 3600e3) / 1000) };
-}
-
-async function stormglass(path: string, query: Record<string, string | number>) {
-  const key = Deno.env.get('STORMGLASS_KEY');
-  if (!key) throw new Error('STORMGLASS_KEY is not set');
-  const url = `${SG}${path}?${new URLSearchParams(Object.entries(query).map(([k, v]) => [k, String(v)]))}`;
-  const res = await fetch(url, { headers: { Authorization: key }, signal: AbortSignal.timeout(20000) });
-  if (!res.ok) throw new Error(`stormglass ${path} ${res.status} ${(await res.text()).slice(0, 200)}`);
-  return res.json();
-}
 
 async function isPlus(req: Request) {
   const auth = req.headers.get('authorization') || '';
@@ -72,26 +47,14 @@ async function forecast(port: { id: number; lat: number; lon: number }) {
   const age = (at?: string | null) => (at ? Date.now() - new Date(at).getTime() : Infinity);
   let hours = row?.hours;
   let fetchedAt = row?.fetched_at;
-  let tides = row?.tides ?? [];
-  let tidesAt = row?.tides_at;
+  const tides: unknown[] = [];
   let stale = false;
 
   if (age(fetchedAt) > CACHE_HOURS * 3600e3) {
-    const { start, end } = window();
     try {
-      const sg = await stormglass('/weather/point', { lat: port.lat, lng: port.lon, params: PARAMS, start, end });
-      hours = shapeHours(sg.hours);
+      [hours] = await openMeteoHours([port], FORECAST_DAYS);
       fetchedAt = new Date().toISOString();
-      if (age(tidesAt) > TIDES_HOURS * 3600e3) {
-        try {
-          const td = await stormglass('/tide/extremes/point', { lat: port.lat, lng: port.lon, start, end });
-          tides = shapeTides(td.data);
-          tidesAt = fetchedAt;
-        } catch (e) {
-          console.error(e); // tides are a bonus: keep the old ones
-        }
-      }
-      await admin.from('sea_cache').upsert({ port_id: port.id, hours, fetched_at: fetchedAt, tides, tides_at: tidesAt });
+      await admin.from('sea_cache').upsert({ port_id: port.id, hours, fetched_at: fetchedAt, tides, tides_at: null });
     } catch (e) {
       console.error(e);
       if (!hours) throw e;
@@ -107,9 +70,7 @@ async function cellForecast(cell: { id: string; lat: number; lon: number }) {
   const fresh = row?.fetched_at && Date.now() - new Date(row.fetched_at).getTime() < CACHE_HOURS * 3600e3;
   if (fresh) return { hours: row.hours, fetchedAt: row.fetched_at, stale: false };
   try {
-    const { start, end } = window();
-    const sg = await stormglass('/weather/point', { lat: cell.lat, lng: cell.lon, params: PARAMS, start, end });
-    const hours = shapeHours(sg.hours);
+    const [hours] = await openMeteoHours([cell], FORECAST_DAYS);
     if (!hours.some((h: { wave: number | null }) => h.wave != null)) return { land: true };
     const fetchedAt = new Date().toISOString();
     await admin.from('sea_cell_cache').upsert({ cell: cell.id, hours, fetched_at: fetchedAt });

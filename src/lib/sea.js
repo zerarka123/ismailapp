@@ -5,7 +5,7 @@ import { PORTS, DEFAULT_PORT, portById, nearestPort } from '../../supabase/funct
 
 export { PORTS, portById, seaLevel, verdict, localToday, FREE_DAYS } from '../../supabase/functions/_shared/sea.js';
 
-// The forecast comes from Marsa's server (edge function sea-forecast, Stormglass behind it). The phone keeps the
+// The forecast comes from Marsa's server (edge function sea-forecast, Open-Meteo behind it). The phone keeps the
 // last answer of each port for CACHE_MS and shows it at once (also offline).
 const CACHE_MS = 30 * 60 * 1000;
 const CACHE_PREFIX = 'marsa.sea2.';

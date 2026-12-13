@@ -135,6 +135,85 @@ export function shapeHours(sgHours) {
   });
 }
 
+// ---- Open-Meteo (free for non-commercial use, data under CC BY 4.0: "Weather data by Open-Meteo.com") ----
+// Two requests give everything: the marine API (waves, swell, current, sea temperature) and the forecast API (wind,
+// gusts, rain, pressure, air temperature, visibility). Many points can go in one request. Times come back already in
+// Algerian time ("2026-12-13T06:00"), values in the units the app uses (m, km/h, mm, hPa); current speed is km/h
+// there and becomes knots here.
+const OM_MARINE = 'https://marine-api.open-meteo.com/v1/marine';
+const OM_WEATHER = 'https://api.open-meteo.com/v1/forecast';
+const OM_MARINE_VARS = ['wave_height', 'wave_direction', 'wave_period', 'swell_wave_height', 'swell_wave_direction',
+  'swell_wave_period', 'ocean_current_velocity', 'ocean_current_direction', 'sea_surface_temperature'];
+const OM_WEATHER_VARS = ['wind_speed_10m', 'wind_direction_10m', 'wind_gusts_10m', 'temperature_2m', 'pressure_msl',
+  'precipitation', 'visibility'];
+const OM_BATCH = 25; // points per request
+
+// Open-Meteo answers with an object for one point and an array for several
+const asList = (x) => (Array.isArray(x) ? x : [x]);
+
+// marine + weather answers for ONE point -> compact hours (same shape as shapeHours)
+export function shapeOpenMeteo(marine, weather) {
+  const m = marine?.hourly || {};
+  const w = weather?.hourly || {};
+  const times = m.time || w.time || [];
+  const at = (o, k, i) => (o[k] && typeof o[k][i] === 'number' ? o[k][i] : null);
+  return times.map((t, i) => {
+    const wave = r1(at(m, 'wave_height', i));
+    const wind = r0(at(w, 'wind_speed_10m', i));
+    const gust = r0(at(w, 'wind_gusts_10m', i));
+    const cur = at(m, 'ocean_current_velocity', i);
+    const vis = at(w, 'visibility', i);
+    return {
+      t: t.slice(0, 16),
+      wave,
+      waveDir: r0(at(m, 'wave_direction', i)),
+      period: r0(at(m, 'wave_period', i)),
+      swell: r1(at(m, 'swell_wave_height', i)),
+      swellDir: r0(at(m, 'swell_wave_direction', i)),
+      swellPeriod: r0(at(m, 'swell_wave_period', i)),
+      wind,
+      windDir: r0(at(w, 'wind_direction_10m', i)),
+      gust,
+      temp: r0(at(w, 'temperature_2m', i)),
+      water: r0(at(m, 'sea_surface_temperature', i)),
+      pressure: r0(at(w, 'pressure_msl', i)),
+      rain: r1(at(w, 'precipitation', i)), // mm/h
+      vis: vis == null ? null : r0(vis / 1000), // km
+      cur: cur == null ? null : r1(cur / 1.852), // knots
+      curDir: r0(at(m, 'ocean_current_direction', i)),
+      level: seaLevel(wave, wind, gust),
+    };
+  });
+}
+
+async function omGet(base, points, vars, days, extra = {}) {
+  const q = new URLSearchParams({
+    latitude: points.map((p) => p.lat).join(','),
+    longitude: points.map((p) => p.lon).join(','),
+    hourly: vars.join(','),
+    forecast_days: String(days),
+    timezone: 'Africa/Algiers',
+    ...extra,
+  });
+  const res = await fetch(`${base}?${q}`, { signal: AbortSignal.timeout(25000) });
+  if (!res.ok) throw new Error(`openmeteo ${res.status} ${(await res.text()).slice(0, 200)}`);
+  return asList(await res.json());
+}
+
+// points [{lat, lon}] -> one array of hours per point, in the same order. Throws if Open-Meteo fails.
+export async function openMeteoHours(points, days = FORECAST_DAYS) {
+  const out = [];
+  for (let i = 0; i < points.length; i += OM_BATCH) {
+    const chunk = points.slice(i, i + OM_BATCH);
+    const [marine, weather] = await Promise.all([
+      omGet(OM_MARINE, chunk, OM_MARINE_VARS, days),
+      omGet(OM_WEATHER, chunk, OM_WEATHER_VARS, days, { cell_selection: 'sea' }),
+    ]);
+    chunk.forEach((_, j) => out.push(shapeOpenMeteo(marine[j], weather[j])));
+  }
+  return out;
+}
+
 // Stormglass tide extremes -> [{ t, type: 'high'|'low', height }]
 export function shapeTides(data) {
   return (data || []).map((x) => ({ t: localStamp(x.time), type: x.type === 'high' ? 'high' : 'low', height: r1(x.height) }));

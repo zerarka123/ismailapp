@@ -835,7 +835,7 @@ export const MESSAGES = {
   'sea.rough': ['مضطرب', 'Forte', 'Rough'],
   'sea.danger': ['خطير', 'Dangereuse', 'Dangerous'],
   'sea.kmh': ['كم/س', 'km/h', 'km/h'],
-  'sea.source': ['المصدر: Stormglass (ECMWF، Météo-France، DWD) عبر سيرفر مرسى', 'Source : Stormglass (ECMWF, Météo-France, DWD) via le serveur Marsa', 'Source: Stormglass (ECMWF, Météo-France, DWD) via the Marsa server'],
+  'sea.source': ['بيانات الطقس: Open-Meteo.com (CC BY 4.0) عبر سيرفر مرسى', 'Données météo : Open-Meteo.com (CC BY 4.0) via le serveur Marsa', 'Weather data by Open-Meteo.com (CC BY 4.0) via the Marsa server'],
   'sea.screen_title': ['الطقس البحري', 'Météo marine', 'Marine weather'],
   'sea.near': ['قبالة {port}', 'Au large de {port}', 'Off {port}'],
   'sea.near_km': ['أقرب نقطة لموقعك · {km} كم', 'Point le plus proche · {km} km', 'Nearest point to you · {km} km'],
