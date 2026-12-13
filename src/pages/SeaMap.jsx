@@ -1,8 +1,11 @@
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useI18n } from '../i18n/index.jsx';
 import Icon from '../components/Icon.jsx';
 import SeaMapView from '../components/SeaMapView.jsx';
+
+// the professional map (MapLibre) loads only on this screen; the simple SVG map stays as the fallback
+const SeaMapPro = lazy(() => import('../components/SeaMapPro.jsx'));
 import { goBack } from '../lib/goBack';
 import { getPosition } from '../lib/geo';
 import { verdict, nowStamp, dirKey, portById } from '../lib/sea';
@@ -10,13 +13,15 @@ import { useCoast, useSeaGrid, usePointForecast, useSpots, inSeaBox, toward, win
 import { num, goClass, portName } from './Sea.jsx';
 
 // Marine weather on a map ("خريطة البحر"): tap anywhere at sea for its forecast, layers for wind, rain,
-// currents and waves, spots saved on the phone. Port forecasts stay on /sea.
+// currents, waves, pressure and temperature, spots saved on the phone. Port forecasts stay on /sea.
 
 const LAYERS = [
   { id: 'wind', icon: 'wind' },
   { id: 'rain', icon: 'cloud' },
   { id: 'current', icon: 'wave' },
   { id: 'wave', icon: 'drop' },
+  { id: 'pressure', icon: 'compass' },
+  { id: 'temp', icon: 'thermo' },
 ];
 
 function Arrow({ deg, size = 18, cls = '' }) {
@@ -61,6 +66,7 @@ export default function SeaMap() {
   const [spotName, setSpotName] = useState('');
   const [showSpots, setShowSpots] = useState(false);
   const [msg, setMsg] = useState(null);
+  const [proFailed, setProFailed] = useState(false); // no WebGL or the map file is missing: use the simple map
   const fc = usePointForecast(picked);
 
   const pick = (p) => {
@@ -97,7 +103,7 @@ export default function SeaMap() {
   const stepLabel = stepTime ? new Date(`${stepTime}:00Z`).toLocaleString(locale, { weekday: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) : '';
 
   const labels = useMemo(
-    () => ({ map: t('map.title'), loading: t('common.loading'), zoomIn: t('map.zoom_in'), zoomOut: t('map.zoom_out') }),
+    () => ({ map: t('map.title'), loading: t('common.loading'), zoomIn: t('map.zoom_in'), zoomOut: t('map.zoom_out'), layerName: Object.fromEntries(LAYERS.map((l) => [l.id, t(`map.layer_${l.id}`)])), kn: t('map.unit_kn') }),
     [t]
   );
 
@@ -110,19 +116,40 @@ export default function SeaMap() {
 
   return (
     <div className="seamap">
-      <SeaMapView
-        coast={coast}
-        grid={grid}
-        step={step}
-        layer={layer}
-        center={center}
-        picked={picked}
-        spots={spots}
-        me={me}
-        onTap={pick}
-        onLongPress={(p) => inSeaBox(p.lat, p.lon) && setSaving(p)}
-        labels={labels}
-      />
+      {proFailed ? (
+        <SeaMapView
+          coast={coast}
+          grid={grid}
+          step={step}
+          layer={layer}
+          center={center}
+          picked={picked}
+          spots={spots}
+          me={me}
+          onTap={pick}
+          onLongPress={(p) => inSeaBox(p.lat, p.lon) && setSaving(p)}
+          labels={labels}
+          lang={lang}
+        />
+      ) : (
+        <Suspense fallback={<div className="seamap-loading">{labels.loading}</div>}>
+          <SeaMapPro
+            coast={coast}
+            grid={grid}
+            step={step}
+            layer={layer}
+            center={center}
+            picked={picked}
+            spots={spots}
+            me={me}
+            onTap={pick}
+            onLongPress={(p) => inSeaBox(p.lat, p.lon) && setSaving(p)}
+            labels={labels}
+            lang={lang}
+            onFail={() => setProFailed(true)}
+          />
+        </Suspense>
+      )}
 
       <div className="seamap-top">
         <div className="seamap-bar">

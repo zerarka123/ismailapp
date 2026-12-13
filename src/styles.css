@@ -601,10 +601,28 @@ input[type='date'].input::-webkit-date-and-time-value { text-align: start; }
 .seamap-wave { fill-opacity: 0.35; }
 .seamap-wave.w0 { fill: #9cc8e6; } .seamap-wave.w1 { fill: #5fa6d8; } .seamap-wave.w2 { fill: #f4c95d; } .seamap-wave.w3 { fill: #e8730c; } .seamap-wave.w4 { fill: #c0392b; }
 .seamap-spot { fill: #0e2740; stroke: #fff; stroke-width: 2; }
+.seamap-place { fill: #5b6b7c; }
+.seamap-place-label { font-size: 11px; font-weight: 600; fill: #3a4a5a; paint-order: stroke; stroke: #fff; stroke-width: 3px; }
+.seamap-place-label.big { font-size: 13px; font-weight: 800; fill: #0e2740; }
 .seamap-spot-label { font-size: 12px; font-weight: 700; fill: #0e2740; paint-order: stroke; stroke: #fff; stroke-width: 3px; }
 .seamap-me { fill: #1a73e8; stroke: #fff; stroke-width: 3; }
 .seamap-me-halo { fill: rgba(26, 115, 232, 0.18); }
 .seamap-pin { fill: #e8730c; stroke: #fff; stroke-width: 2.5; }
+
+/* professional sea map (MapLibre) */
+.seamap-pro .seamap-gl { position: absolute; inset: 0; }
+.seamap-pro .maplibregl-ctrl-attrib { font-size: 10px; opacity: 0.85; }
+.seamap-place-m { pointer-events: none; text-align: center; display: flex; flex-direction: column; align-items: center; }
+.seamap-place-m i { width: 7px; height: 7px; border-radius: 50%; background: #dbe9f5; border: 1.5px solid #0b2a47; display: block; }
+.seamap-place-m span { margin-top: 1px; font-size: 11px; font-weight: 600; color: #e8f2fb; text-shadow: 0 0 3px #0b2a47, 0 0 3px #0b2a47, 0 0 5px #0b2a47; white-space: nowrap; }
+.seamap-place-m.big span { font-size: 14px; font-weight: 800; color: #fff; }
+.seamap-spot-m { pointer-events: none; text-align: center; display: flex; flex-direction: column; align-items: center; }
+.seamap-spot-m i { width: 12px; height: 12px; border-radius: 50%; background: #0e2740; border: 2px solid #fff; display: block; }
+.seamap-spot-m span { margin-top: 2px; font-size: 12px; font-weight: 700; color: #fff; text-shadow: 0 0 3px #0b2a47, 0 0 4px #0b2a47; white-space: nowrap; }
+.seamap-me-m { position: relative; width: 32px; height: 32px; pointer-events: none; }
+.seamap-me-m i { position: absolute; inset: 0; border-radius: 50%; background: rgba(26, 115, 232, 0.22); }
+.seamap-me-m b { position: absolute; inset: 9px; border-radius: 50%; background: #1a73e8; border: 3px solid #fff; box-sizing: border-box; }
+.seamap-pin-m { pointer-events: none; line-height: 0; }
 .seamap-loading { position: absolute; top: 50%; inset-inline: 0; text-align: center; color: var(--muted); }
 .seamap-zoom { position: absolute; inset-inline-end: 14px; top: calc(170px + var(--sat)); display: flex; flex-direction: column; gap: 8px; }
 .seamap-zoom .iconbtn { font-size: 22px; font-weight: 700; }
@@ -667,3 +685,13 @@ input[type='date'].input::-webkit-date-and-time-value { text-align: start; }
 .seamap-modal-box .field span { display: block; font-weight: 600; font-size: 13px; margin-bottom: 6px; }
 .seamap-spot-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); text-align: start; }
 .seamap-spot-row .linkbtn { color: var(--ink); text-align: start; font-weight: 400; }
+
+.seamap-top b.grow { color: #fff; text-shadow: 0 1px 4px rgba(4, 20, 38, 0.9); }
+
+/* colour key (legend) of the layer, on the side of the map */
+.seamap-key { position: absolute; inset-inline-end: 10px; bottom: 104px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 8px 6px; background: rgba(8, 38, 64, 0.78); border-radius: 12px; color: #fff; pointer-events: none; font-size: 11px; backdrop-filter: blur(3px); }
+.seamap-key b { font-size: 11px; font-weight: 700; white-space: nowrap; }
+.seamap-key i { font-style: normal; opacity: 0.85; }
+.seamap-key-row { display: flex; gap: 6px; height: 96px; }
+.seamap-key-bar { width: 12px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.35); background-color: #0b2a47; }
+.seamap-key-ticks { display: flex; flex-direction: column; justify-content: space-between; font-weight: 600; line-height: 1; text-align: start; min-width: 24px; }
