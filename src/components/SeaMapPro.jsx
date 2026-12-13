@@ -212,23 +212,23 @@ export default function SeaMapPro({ coast, grid, step, layer, center, picked, sp
           g.beginPath(); g.moveTo(x, y); g.lineTo(x - 5, y + 16); g.stroke();
         }
       } else if (s.layer === 'current') {
-        const step = 46;
-        g.lineWidth = 3;
+        const step = 54;
+        g.lineWidth = 2;
         for (let y = step / 2; y < H; y += step) {
           for (let x = step / 2; x < W; x += step) {
             const ll = map.unproject([x, y]);
             if (!isSea(s.mask, ll.lng, ll.lat)) continue;
             const cu = sample(F.cu, ll.lng, ll.lat), cvv = sample(F.cv, ll.lng, ll.lat), st = Math.hypot(cu, cvv);
             if (st < 0.04) continue;
-            const ang = Math.atan2(-cvv, cu), len = 10 + Math.min(1.6, st) * 16, pulse = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(x * 0.045 - t * 4.2 + y * 0.01));
+            const ang = Math.atan2(-cvv, cu), len = 6 + Math.min(1.6, st) * 9, pulse = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(x * 0.045 - t * 4.2 + y * 0.01));
             g.save(); g.translate(x, y); g.rotate(ang); g.strokeStyle = `rgba(220,255,245,${pulse})`;
-            g.beginPath(); g.moveTo(-len, 0); g.lineTo(len, 0); g.moveTo(len - 8, -7); g.lineTo(len, 0); g.lineTo(len - 8, 7); g.stroke(); g.restore();
+            g.beginPath(); g.moveTo(-len, 0); g.lineTo(len, 0); g.moveTo(len - 5, -4); g.lineTo(len, 0); g.lineTo(len - 5, 4); g.stroke(); g.restore();
           }
         }
       } else if (s.layer === 'wave') {
         // crests drift the way the wind blows (the grid has no wave direction)
-        const step = 66;
-        g.lineWidth = 2.5;
+        const step = 48;
+        g.lineWidth = 2;
         for (let y = -step; y < H + step; y += step) {
           for (let x = -step; x < W + step; x += step) {
             const c0 = map.unproject([x + step / 2, y + step / 2]);
