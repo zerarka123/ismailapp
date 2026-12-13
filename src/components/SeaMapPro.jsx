@@ -148,7 +148,7 @@ export default function SeaMapPro({ coast, grid, step, layer, center, picked, sp
       if (!s.nb || !s.points?.length) { s.F = null; return; }
       s.F = buildFields(s.points, s.step, s.nb);
       s.tint = null;
-      s.iso = s.mask && s.layer === 'pressure' ? isobars(s.F, s.mask, 2) : null;
+      s.iso = s.mask && s.layer === 'pressure' ? isobars(s.F, s.mask) : null;
       if (!s.mask) return;
       const off = document.createElement('canvas');
       off.width = FW; off.height = FH;
@@ -227,7 +227,7 @@ export default function SeaMapPro({ coast, grid, step, layer, center, picked, sp
           }
         }
       } else if (s.layer === 'pressure' && s.iso) {
-        // isobars every 2 hPa, the value written along each line a few times
+        // isobars (every 1 or 2 hPa), the value written along each line a few times
         g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 1.6;
         g.font = '700 11px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
         for (const [lv, segs] of s.iso) {

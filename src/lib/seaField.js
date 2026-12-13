@@ -137,16 +137,26 @@ export function ramp(stops, v) {
 }
 
 // the colour image of one layer: FW x FH pixels, transparent over land
+// pressure and temperature barely vary over a day, so their colours are spread over the range actually present
+const SPREAD = [[0, [60, 60, 170, 1]], [0.25, [50, 130, 200, 1]], [0.5, [70, 185, 170, 1]], [0.75, [225, 190, 80, 1]], [1, [215, 80, 70, 1]]];
+function spread(arr, mask, minSpan) {
+  let lo = Infinity, hi = -Infinity;
+  for (let c = 0; c < FW * FH; c++) if (mask[c]) { lo = Math.min(lo, arr[c]); hi = Math.max(hi, arr[c]); }
+  const mid = (lo + hi) / 2, span = Math.max(hi - lo, minSpan);
+  return (v) => ramp(SPREAD, (v - (mid - span / 2)) / span);
+}
 export function tintImage(layer, F, mask) {
   const img = new ImageData(FW, FH);
+  const colP = layer === 'pressure' ? spread(F.pres, mask, 4) : null;
+  const colT = layer === 'temp' ? spread(F.temp, mask, 5) : null;
   for (let c = 0; c < FW * FH; c++) {
     if (!mask[c]) continue;
     let col;
     if (layer === 'wind') col = ramp(R_WIND, Math.hypot(F.wu[c], F.wv[c]));
     else if (layer === 'current') col = ramp(R_CUR, Math.hypot(F.cu[c], F.cv[c]));
     else if (layer === 'wave') col = ramp(R_WAVE, F.wave[c]);
-    else if (layer === 'pressure') col = ramp(R_PRES, F.pres[c]);
-    else if (layer === 'temp') col = ramp(R_TEMP, F.temp[c]);
+    else if (layer === 'pressure') col = colP(F.pres[c]);
+    else if (layer === 'temp') col = colT(F.temp[c]);
     else col = ramp(R_RAIN, F.rain[c]);
     img.data[c * 4] = col[0]; img.data[c * 4 + 1] = col[1]; img.data[c * 4 + 2] = col[2]; img.data[c * 4 + 3] = col[3] * 255;
   }
@@ -155,11 +165,12 @@ export function tintImage(layer, F, mask) {
 export const TINT_ALPHA = { wind: 0.62, current: 0.7, wave: 0.62, rain: 0.9, pressure: 0.55, temp: 0.62 };
 
 // isobars: lines of equal pressure every `every` hPa (marching squares over the sea cells), as lon/lat segments
-export function isobars(F, mask, every = 2) {
+export function isobars(F, mask, every) {
   const out = new Map();
   const P = F.pres;
   let lo = Infinity, hi = -Infinity;
   for (let c = 0; c < FW * FH; c++) if (mask[c]) { lo = Math.min(lo, P[c]); hi = Math.max(hi, P[c]); }
+  if (!every) every = hi - lo < 6 ? 1 : 2;
   for (let lv = Math.ceil(lo / every) * every; lv <= hi; lv += every) {
     const segs = [];
     for (let j = 0; j < FH - 1; j++) {
