@@ -270,6 +270,25 @@ export default function SeaMapPro({ coast, grid, step, layer, center, picked, sp
           }
         }
       }
+      // latitude / longitude grid with the numbers on the edges (to read a position, as on a GPS)
+      {
+        const stepDeg = [10, 5, 2, 1, 0.5, 0.2, 0.1, 0.05, 0.02, 0.01].find((d) => d * pxDeg * Math.cos((36.5 * Math.PI) / 180) >= 95) || 0.01;
+        const dec = stepDeg >= 1 ? 0 : stepDeg >= 0.1 ? 1 : 2;
+        g.lineWidth = 1; g.strokeStyle = 'rgba(255,255,255,0.22)';
+        g.font = '600 11px system-ui, sans-serif'; g.textBaseline = 'middle';
+        const halo = (txt, x, y, align) => { g.textAlign = align; g.lineWidth = 3; g.strokeStyle = 'rgba(8,38,64,0.9)'; g.strokeText(txt, x, y); g.fillStyle = '#fff'; g.fillText(txt, x, y); g.lineWidth = 1; g.strokeStyle = 'rgba(255,255,255,0.22)'; };
+        const yLab = H - 112;
+        for (let lat = Math.ceil(south / stepDeg) * stepDeg; lat <= north; lat += stepDeg) {
+          const y = P(west, lat)[1];
+          g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke();
+          if (y > 120 && y < yLab - 10) halo(`${lat.toFixed(dec)}°N`, 6, y - 7, 'left');
+        }
+        for (let lon = Math.ceil(west / stepDeg) * stepDeg; lon <= east; lon += stepDeg) {
+          const x = P(lon, south)[0];
+          g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke();
+          if (x > 30 && x < W - 60) halo(`${Math.abs(lon).toFixed(dec)}°${lon < 0 ? 'W' : 'E'}`, x, yLab, 'center');
+        }
+      }
       // coastline from the server's simplified shapes while the base map is zoomed out
       if (s.coast?.rings && zoom < 8) {
         g.strokeStyle = `rgba(160,210,240,${0.55 * Math.min(1, (8 - zoom) / 1.5)})`; g.lineWidth = 1.5;
