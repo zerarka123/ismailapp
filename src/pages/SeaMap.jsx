@@ -1,8 +1,7 @@
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useI18n } from '../i18n/index.jsx';
 import Icon from '../components/Icon.jsx';
-import { lazy, Suspense } from 'react';
 import SeaMapView from '../components/SeaMapView.jsx';
 
 // the professional map (MapLibre) loads only on this screen; the simple SVG map stays as the fallback
@@ -65,6 +64,7 @@ export default function SeaMap() {
   const [spotName, setSpotName] = useState('');
   const [showSpots, setShowSpots] = useState(false);
   const [msg, setMsg] = useState(null);
+  const [proFailed, setProFailed] = useState(false); // no WebGL or the map file is missing: use the simple map
   const fc = usePointForecast(picked);
 
   const pick = (p) => {
@@ -114,20 +114,40 @@ export default function SeaMap() {
 
   return (
     <div className="seamap">
-      <SeaMapView
-        coast={coast}
-        grid={grid}
-        step={step}
-        layer={layer}
-        center={center}
-        picked={picked}
-        spots={spots}
-        me={me}
-        onTap={pick}
-        onLongPress={(p) => inSeaBox(p.lat, p.lon) && setSaving(p)}
-        labels={labels}
-        lang={lang}
-      />
+      {proFailed ? (
+        <SeaMapView
+          coast={coast}
+          grid={grid}
+          step={step}
+          layer={layer}
+          center={center}
+          picked={picked}
+          spots={spots}
+          me={me}
+          onTap={pick}
+          onLongPress={(p) => inSeaBox(p.lat, p.lon) && setSaving(p)}
+          labels={labels}
+          lang={lang}
+        />
+      ) : (
+        <Suspense fallback={<div className="seamap-loading">{labels.loading}</div>}>
+          <SeaMapPro
+            coast={coast}
+            grid={grid}
+            step={step}
+            layer={layer}
+            center={center}
+            picked={picked}
+            spots={spots}
+            me={me}
+            onTap={pick}
+            onLongPress={(p) => inSeaBox(p.lat, p.lon) && setSaving(p)}
+            labels={labels}
+            lang={lang}
+            onFail={() => setProFailed(true)}
+          />
+        </Suspense>
+      )}
 
       <div className="seamap-top">
         <div className="seamap-bar">
