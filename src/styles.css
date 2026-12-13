@@ -605,6 +605,21 @@ input[type='date'].input::-webkit-date-and-time-value { text-align: start; }
 .seamap-me { fill: #1a73e8; stroke: #fff; stroke-width: 3; }
 .seamap-me-halo { fill: rgba(26, 115, 232, 0.18); }
 .seamap-pin { fill: #e8730c; stroke: #fff; stroke-width: 2.5; }
+
+/* professional sea map (MapLibre) */
+.seamap-pro .seamap-gl { position: absolute; inset: 0; }
+.seamap-pro .maplibregl-ctrl-attrib { font-size: 10px; opacity: 0.85; }
+.seamap-place-m { pointer-events: none; text-align: center; display: flex; flex-direction: column; align-items: center; }
+.seamap-place-m i { width: 7px; height: 7px; border-radius: 50%; background: #dbe9f5; border: 1.5px solid #0b2a47; display: block; }
+.seamap-place-m span { margin-top: 1px; font-size: 11px; font-weight: 600; color: #e8f2fb; text-shadow: 0 0 3px #0b2a47, 0 0 3px #0b2a47, 0 0 5px #0b2a47; white-space: nowrap; }
+.seamap-place-m.big span { font-size: 14px; font-weight: 800; color: #fff; }
+.seamap-spot-m { pointer-events: none; text-align: center; display: flex; flex-direction: column; align-items: center; }
+.seamap-spot-m i { width: 12px; height: 12px; border-radius: 50%; background: #0e2740; border: 2px solid #fff; display: block; }
+.seamap-spot-m span { margin-top: 2px; font-size: 12px; font-weight: 700; color: #fff; text-shadow: 0 0 3px #0b2a47, 0 0 4px #0b2a47; white-space: nowrap; }
+.seamap-me-m { position: relative; width: 32px; height: 32px; pointer-events: none; }
+.seamap-me-m i { position: absolute; inset: 0; border-radius: 50%; background: rgba(26, 115, 232, 0.22); }
+.seamap-me-m b { position: absolute; inset: 9px; border-radius: 50%; background: #1a73e8; border: 3px solid #fff; box-sizing: border-box; }
+.seamap-pin-m { pointer-events: none; line-height: 0; }
 .seamap-loading { position: absolute; top: 50%; inset-inline: 0; text-align: center; color: var(--muted); }
 .seamap-zoom { position: absolute; inset-inline-end: 14px; top: calc(170px + var(--sat)); display: flex; flex-direction: column; gap: 8px; }
 .seamap-zoom .iconbtn { font-size: 22px; font-weight: 700; }

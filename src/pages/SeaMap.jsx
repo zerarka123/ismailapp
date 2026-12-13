@@ -2,7 +2,11 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useI18n } from '../i18n/index.jsx';
 import Icon from '../components/Icon.jsx';
+import { lazy, Suspense } from 'react';
 import SeaMapView from '../components/SeaMapView.jsx';
+
+// the professional map (MapLibre) loads only on this screen; the simple SVG map stays as the fallback
+const SeaMapPro = lazy(() => import('../components/SeaMapPro.jsx'));
 import { goBack } from '../lib/goBack';
 import { getPosition } from '../lib/geo';
 import { verdict, nowStamp, dirKey, portById } from '../lib/sea';
