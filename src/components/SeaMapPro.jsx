@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { Protocol } from 'pmtiles';
 import { layers as baseLayers, namedFlavor } from '@protomaps/basemaps';
 import { SUPABASE_URL } from '../supabase';
@@ -20,6 +21,7 @@ const PI2 = Math.PI * 2;
 let protocolReady = false;
 function ensureProtocol() {
   if (protocolReady) return;
+  maplibregl.setWorkerUrl(workerUrl); // the bundler moves the library, so its worker file is given explicitly
   maplibregl.addProtocol('pmtiles', new Protocol().tile);
   protocolReady = true;
 }
