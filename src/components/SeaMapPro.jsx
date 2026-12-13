@@ -30,11 +30,11 @@ function ensureProtocol() {
 function flavor() {
   return {
     ...namedFlavor('dark'),
-    background: '#0b2a47', water: '#0b2a47', earth: '#24405a',
-    buildings: '#2c4a66', boundaries: '#5f86a6',
-    park_a: '#27465f', park_b: '#27465f', wood_a: '#27465f', wood_b: '#27465f', scrub_a: '#27465f', scrub_b: '#27465f',
-    sand: '#2d4b66', beach: '#2d4b66', industrial: '#223d56', school: '#223d56', hospital: '#223d56', zoo: '#223d56', pedestrian: '#2a4762',
-    landcover: { barren: '#24405a', farmland: '#26445e', forest: '#27465f', glacier: '#24405a', grassland: '#26445e', scrub: '#27465f', urban_area: '#2a4762' },
+    background: '#082640', water: '#082640', earth: '#3a5b74',
+    buildings: '#46687f', boundaries: '#5f86a6',
+    park_a: '#40627b', park_b: '#40627b', wood_a: '#40627b', wood_b: '#40627b', scrub_a: '#40627b', scrub_b: '#40627b',
+    sand: '#4c7088', beach: '#4c7088', industrial: '#35566e', school: '#35566e', hospital: '#35566e', zoo: '#35566e', pedestrian: '#456781',
+    landcover: { barren: '#3a5b74', farmland: '#3d5f78', forest: '#40627b', glacier: '#3a5b74', grassland: '#3d5f78', scrub: '#40627b', urban_area: '#456781' },
   };
 }
 function style() {
