@@ -37,8 +37,10 @@ function fetchWithTimeout(input, init = {}) {
   return fetch(input, { ...init, signal: ctl.signal }).finally(() => clearTimeout(timer));
 }
 
+// same name as before the move to api.marsadz.app, so signed-in users keep their session
+export const AUTH_STORAGE_KEY = 'sb-gtpwelsnccmxjuadjdmf-auth-token';
+
 export const supabase = createClient(url, key, {
-  // storageKey: same name as before the move to api.marsadz.app, so signed-in users keep their session
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce', storageKey: 'sb-gtpwelsnccmxjuadjdmf-auth-token' },
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce', storageKey: AUTH_STORAGE_KEY },
   global: { fetch: fetchWithTimeout },
 });
