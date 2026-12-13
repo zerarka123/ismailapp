@@ -24,19 +24,51 @@ export async function selectListings(build) {
   return res;
 }
 
+// First page of each list (no text search) kept on the device: shown at once when the screen opens again,
+// then replaced by the fresh page from the server. At most FEED_CACHE_MAX lists are kept.
+const FEED_PREFIX = 'marsa.feed.';
+const FEED_INDEX = 'marsa.feed.index';
+const FEED_CACHE_MAX = 12;
+const cacheable = (f) => !f.q && !f.ids;
+function readFeed(key) {
+  try {
+    if (!cacheable(JSON.parse(key))) return null;
+    const v = JSON.parse(localStorage.getItem(FEED_PREFIX + key) || 'null');
+    return Array.isArray(v) ? v : null;
+  } catch {
+    return null;
+  }
+}
+function saveFeed(key, items) {
+  try {
+    if (!cacheable(JSON.parse(key))) return;
+    const index = (JSON.parse(localStorage.getItem(FEED_INDEX) || '[]') || []).filter((k) => k !== key);
+    index.unshift(key);
+    for (const old of index.splice(FEED_CACHE_MAX)) localStorage.removeItem(FEED_PREFIX + old);
+    localStorage.setItem(FEED_PREFIX + key, JSON.stringify(items));
+    localStorage.setItem(FEED_INDEX, JSON.stringify(index));
+  } catch {
+    /* storage blocked or full: no cache, nothing breaks */
+  }
+}
+
 // Paged list of visible listings.
 // filters: { q, typeId, kind, kinds, wilayaId, minPrice, maxPrice, ids, sellerId, sellerIds, excludeKind, sponsored }
 export function useListings(filters) {
-  const [items, setItems] = useState([]);
+  const key = JSON.stringify(filters);
+  const [items, setItems] = useState(() => readFeed(key) || []);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [done, setDone] = useState(false);
   const page = useRef(0);
-  const key = JSON.stringify(filters);
 
   const load = useCallback(
     async (reset) => {
-      if (reset) page.current = 0;
+      if (reset) {
+        page.current = 0;
+        const saved = readFeed(key);
+        if (saved) setItems(saved);
+      }
       setLoading(true);
       setError(false);
       const f = JSON.parse(key);
@@ -114,6 +146,7 @@ export function useListings(filters) {
         return;
       }
       setItems((prev) => (reset ? data : [...prev, ...data]));
+      if (reset && !fuzzy) saveFeed(key, data);
       setDone(fuzzy || data.length < PAGE_SIZE);
       page.current += 1;
       setLoading(false);
