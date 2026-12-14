@@ -2,6 +2,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import { useI18n } from '../i18n/index.jsx';
 import Icon from '../components/Icon.jsx';
+import NotifyPrompt from '../components/NotifyPrompt.jsx';
 import { goBack } from '../lib/goBack';
 import { WEATHER_URL } from '../config';
 import { PORTS, useSeaForecast, useSeaPort, verdict, nowStamp, dirKey } from '../lib/sea';
@@ -46,6 +47,8 @@ export default function Sea() {
         <h2>{t('sea.screen_title')}</h2>
         <button className="iconbtn" onClick={reload} aria-label={t('common.retry')} disabled={loading}><Icon name="renew" /></button>
       </div>
+
+      <NotifyPrompt />
 
       <div className="sea-where">
         <Icon name="pin" size={20} />

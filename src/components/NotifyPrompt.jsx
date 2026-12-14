@@ -10,10 +10,10 @@ import Icon from './Icon.jsx';
 // - iPhone / iPad in Safari (not added to the home screen): Apple only allows notifications in the installed app,
 //   so the card explains how to add Marsa to the home screen
 // - already allowed, refused in the browser, or the Android app (its own Firebase push): nothing is shown
-// "Not now" hides the card for 7 days on this device.
+// "Not now" hides the card for 3 days on this device.
 
 const KEY = 'marsa.notifyPrompt.until';
-const LATER_MS = 7 * 24 * 60 * 60 * 1000;
+const LATER_MS = 3 * 24 * 60 * 60 * 1000;
 
 const isIos = () =>
   typeof navigator !== 'undefined' &&

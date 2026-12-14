@@ -455,7 +455,7 @@ export const MESSAGES = {
   'notif.enabled': ['تفعيل الإشعارات الذكية', 'Activer les notifications intelligentes', 'Turn on smart notifications'],
   'notif.enable_device': ['السماح بالإشعارات على هذا الجهاز', 'Autoriser les notifications sur cet appareil', 'Allow notifications on this device'],
   'np.title': ['لا تفوّت أي جديد', 'Ne ratez rien', 'Don’t miss anything new'],
-  'np.text': ['فعّل الإشعارات باش يوصلك كل قارب، محرك ولا معدات جديدة في نفس الوقت.', 'Activez les notifications pour être alerté de chaque nouveau bateau, moteur ou matériel.', 'Turn on notifications to hear about every new boat, engine or piece of gear right away.'],
+  'np.text': ['فعّل الإشعارات باش ننبهك لما تتغير حالة البحر، ويوصلك كل قارب، محرك ولا معدات جديدة في نفس الوقت.', 'Activez les notifications : nous vous prévenons quand l’état de la mer change, et de chaque nouveau bateau, moteur ou matériel.', 'Turn on notifications: we alert you when the sea conditions change, and about every new boat, engine or piece of gear.'],
   'np.ios_text': ['على الآيفون، الإشعارات تخدم غير كي يكون مرسى على الشاشة الرئيسية: اضغط زر المشاركة ⬆ ثم «إضافة إلى الشاشة الرئيسية»، وافتح مرسى من الأيقونة.', 'Sur iPhone, les notifications ne marchent que si Marsa est sur l’écran d’accueil : touchez Partager ⬆ puis « Sur l’écran d’accueil », et ouvrez Marsa depuis l’icône.', 'On iPhone, notifications only work when Marsa is on the home screen: tap Share ⬆, then “Add to Home Screen”, and open Marsa from the icon.'],
   'np.turn_on': ['فعّل الإشعارات', 'Activer', 'Turn on'],
   'np.later': ['ماشي دوك', 'Plus tard', 'Not now'],
