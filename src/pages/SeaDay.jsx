@@ -1,6 +1,8 @@
+import { useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import { useI18n } from '../i18n/index.jsx';
+import { trackScreen } from '../lib/analytics';
 import Icon from '../components/Icon.jsx';
 import { goBack } from '../lib/goBack';
 import { useSeaForecast, useSeaPort, dirKey } from '../lib/sea';
@@ -36,6 +38,9 @@ function dayAdvice(hours) {
 }
 
 export default function SeaDay() {
+  useEffect(() => {
+    trackScreen('sea_day');
+  }, []);
   const { date } = useParams();
   const { user, profile } = useAuth();
   const { t, lang, locale } = useI18n();

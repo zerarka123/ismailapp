@@ -112,3 +112,19 @@ export function trackView(type, id, branch) {
   write(sessionStorage, VIEWS_KEY, JSON.stringify([...seen.slice(-199), key]));
   rpc('track_view', { p_target_type: type, p_target_id: String(id), p_branch: branch || null });
 }
+
+// A screen was opened (weather screens): counted once per device per day on the server; the same screen is sent at most
+// once per app session from here.
+const SCREENS_KEY = 'marsa.screens';
+export function trackScreen(screen) {
+  let seen = [];
+  try {
+    seen = JSON.parse(read(sessionStorage, SCREENS_KEY) || '[]');
+  } catch {
+    seen = [];
+  }
+  if (!Array.isArray(seen)) seen = [];
+  if (seen.includes(screen)) return;
+  write(sessionStorage, SCREENS_KEY, JSON.stringify([...seen.slice(-19), screen]));
+  rpc('track_screen', { p_device: deviceId(), p_screen: screen });
+}

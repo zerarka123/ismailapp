@@ -1,6 +1,8 @@
+import { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import { useI18n } from '../i18n/index.jsx';
+import { trackScreen } from '../lib/analytics';
 import Icon from '../components/Icon.jsx';
 import NotifyPrompt from '../components/NotifyPrompt.jsx';
 import { goBack } from '../lib/goBack';
@@ -25,6 +27,9 @@ export function dayLabel(date, i, t, locale) {
 }
 
 export default function Sea() {
+  useEffect(() => {
+    trackScreen('sea');
+  }, []);
   const { user, profile } = useAuth();
   const { t, lang, locale } = useI18n();
   const nav = useNavigate();

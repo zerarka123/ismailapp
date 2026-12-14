@@ -1,6 +1,7 @@
-import { lazy, Suspense, useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useI18n } from '../i18n/index.jsx';
+import { trackScreen } from '../lib/analytics';
 import Icon from '../components/Icon.jsx';
 import SeaMapView from '../components/SeaMapView.jsx';
 
@@ -51,6 +52,9 @@ function Compass({ deg, label }) {
 }
 
 export default function SeaMap() {
+  useEffect(() => {
+    trackScreen('sea_map');
+  }, []);
   const { t, lang, locale } = useI18n();
   const nav = useNavigate();
   const coast = useCoast();
