@@ -609,6 +609,11 @@ export const MESSAGES = {
   'notif.new_product': ['🛠️ جديد في فرع {branch}', '🛠️ Nouveauté dans la branche {branch}', '🛠️ New in the {branch} branch'],
   'notif.new_catch': ['🐟 سمك طازج للبيع في ولايتك', '🐟 Poisson frais à vendre', '🐟 Fresh fish for sale'],
   'notif.new_work': ['📸 أعمال جديدة من {business}', '📸 Nouvelles réalisations de {business}', '📸 New work from {business}'],
+  'notif.sea_alert': ['⚠️ بحر خطير {when} في {port}', '⚠️ Mer dangereuse {when} à {port}', '⚠️ Dangerous sea {when} at {port}'],
+  'notif.sea_today': ['اليوم', 'aujourd’hui', 'today'],
+  'notif.sea_tomorrow': ['غدوة', 'demain', 'tomorrow'],
+  'notif.sea_port': ['{ar}', '{fr}', '{fr}'],
+  'notif.sea_body': ['الأمواج حتى {wave} م · الرياح {wind} كم/س', 'Vagues jusqu’à {wave} m · vent {wind} km/h', 'Waves up to {wave} m · wind {wind} km/h'],
   'notif.generic': ['إشعار جديد', 'Nouvelle notification', 'New notification'],
 
   // share

@@ -290,3 +290,21 @@ export function verdict(hours, nowStamp) {
   const good = next.find((h) => isGo(h.level));
   return { now: nowLevel, kind: good ? 'wait_until' : 'stay', at: good ? good.t.slice(11, 16) : null, waveMax, windMax };
 }
+
+// Danger alerts: for a port's hours, the days (today = hours still to come, tomorrow) whose sea level is "danger",
+// with the worst wave (m) and wind (km/h) of that day. Used by the sea-alert function.
+export function dangerDays(hours, now = Date.now()) {
+  const today = localToday(now);
+  const tomorrow = localToday(now + 86400000);
+  const nowStamp = localStamp(new Date(now).toISOString());
+  const out = [];
+  for (const [when, day] of [['today', today], ['tomorrow', tomorrow]]) {
+    const hs = hours.filter((h) => h.t.slice(0, 10) === day && (when === 'tomorrow' || h.t >= nowStamp));
+    const bad = hs.filter((h) => h.level === 'danger');
+    if (!bad.length) continue;
+    const wave = Math.max(...bad.map((h) => h.wave ?? 0));
+    const wind = Math.max(...bad.map((h) => Math.max(h.wind ?? 0, Math.round((h.gust ?? 0) * 0.8))));
+    out.push({ when, day, wave, wind });
+  }
+  return out;
+}

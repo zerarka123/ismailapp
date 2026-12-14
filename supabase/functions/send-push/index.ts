@@ -33,6 +33,7 @@ const TEXT: Record<string, [string, string, string]> = {
   fish_request: ['🛒 زبون يبحث عن سمك في ولايتك', '🛒 Un client cherche du poisson dans votre wilaya', '🛒 A customer needs fish in your wilaya'],
   fish_offer: ['✅ بائع أجاب على طلبك: متوفر', '✅ Un vendeur a répondu : disponible', '✅ A seller replied: available'],
   new_work: ['📸 أعمال جديدة من {business}', '📸 Nouvelles réalisations de {business}', '📸 New work from {business}'],
+  sea_alert: ['⚠️ بحر خطير {when} في {port}', '⚠️ Mer dangereuse {when} à {port}', '⚠️ Dangerous sea {when} at {port}'],
   generic: ['إشعار جديد', 'Nouvelle notification', 'New notification'],
 };
 const BRANCHES: Record<string, [string, string]> = {
@@ -49,6 +50,7 @@ const BRANCHES: Record<string, [string, string]> = {
   fishermen: ['Pêcheur', 'Fisherman'],
 };
 
+const WHEN: Record<string, [string, string, string]> = { today: ['اليوم', 'aujourd’hui', 'today'], tomorrow: ['غدوة', 'demain', 'tomorrow'] };
 const fill = (s: string, vars: Record<string, string>) => s.replace(/\{(\w+)\}/g, (m, k) => vars[k] ?? m);
 const branchName = (p: Record<string, string>, lang: Lang) =>
   lang === 'ar' ? p.branch_ar || '' : BRANCHES[p.branch]?.[lang === 'fr' ? 0 : 1] || p.branch_ar || '';
@@ -64,6 +66,13 @@ function render(type: string, p: Record<string, string>, lang: Lang) {
   if (type === 'fish_follow') return { title: TEXT.fish_follow[i], body: [p.business, p.title].filter(Boolean).join(' · ') };
   if (type === 'fish_request') return { title: TEXT.fish_request[i], body: [p.item, p.commune].filter(Boolean).join(' · ') };
   if (type === 'fish_offer') return { title: TEXT.fish_offer[i], body: [p.business, p.item].filter(Boolean).join(' · ') };
+  if (type === 'sea_alert') {
+    const when = (WHEN[p.when] || WHEN.today)[i];
+    const port = lang === 'ar' ? p.port_ar : p.port_fr;
+    const body = [lang === 'ar' ? `الأمواج حتى ${p.wave} م` : lang === 'fr' ? `Vagues jusqu’à ${p.wave} m` : `Waves up to ${p.wave} m`,
+      lang === 'ar' ? `الرياح ${p.wind} كم/س` : lang === 'fr' ? `vent ${p.wind} km/h` : `wind ${p.wind} km/h`].join(' · ');
+    return { title: fill(TEXT.sea_alert[i], { when, port }), body };
+  }
   if (type === 'new_work') return { title: fill(TEXT.new_work[i], { business: p.business || '' }), body: branchName(p, lang) };
   return { title: TEXT.generic[i], body: p.title || '' };
 }

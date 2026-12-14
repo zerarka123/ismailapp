@@ -32,6 +32,12 @@ export function notificationText(n) {
   if (n.type === 'fish_offer') {
     return { title: tr('notif.fish_offer'), body: [p.business, p.item].filter(Boolean).join(' · ') };
   }
+  if (n.type === 'sea_alert') {
+    return {
+      title: tr('notif.sea_alert', { when: tr(`notif.sea_${p.when === 'tomorrow' ? 'tomorrow' : 'today'}`), port: tr('notif.sea_port', { ar: p.port_ar || '', fr: p.port_fr || '' }) }),
+      body: tr('notif.sea_body', { wave: p.wave || '', wind: p.wind || '' }),
+    };
+  }
   if (n.type === 'new_work') {
     return { title: tr('notif.new_work', { business: p.business || '' }), body: categoryName({ slug: p.branch, name_ar: p.branch_ar }) };
   }
