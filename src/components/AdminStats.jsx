@@ -156,6 +156,61 @@ function NotificationCard() {
   );
 }
 
+// Who opens the weather screens (migration 030): devices per day, per screen, and members among them.
+function WeatherCard() {
+  const { t } = useI18n();
+  const [w, setW] = useState(undefined);
+  const [missing, setMissing] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    supabase.rpc('admin_screen_stats').then(({ data, error }) => {
+      if (!alive) return;
+      if (error) {
+        setMissing(isMissingSchema(error));
+        setW(null);
+      } else setW(data);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+  if (w === undefined) return null;
+  const k = w?.weather;
+  const max = Math.max(1, ...((w?.daily || []).map((d) => d.n)));
+  return (
+    <>
+      <div className="section-title">{t('st.weather_title')}</div>
+      {w === null ? (
+        <p className="msg info">{missing ? t('st.weather_needs_migration') : t('common.load_failed')}</p>
+      ) : (
+        <>
+          {w.since && <p className="muted small">{t('st.since', { date: fmtDate(w.since) })}</p>}
+          <div className="specs">
+            <Tile label={t('st.weather_today')} value={fmtN(k.today)} />
+            <Tile label={t('st.weather_7d')} value={fmtN(k.d7)} sub={t('st.weather_of_active', { pct: pctText(k.d7, k.active30) })} />
+            <Tile label={t('st.weather_30d')} value={fmtN(k.d30)} sub={t('st.weather_of_active', { pct: pctText(k.d30, k.active30) })} />
+            <Tile label={t('st.weather_members')} value={fmtN(k.users7)} sub={t('st.weather_members_hint', { n: k.users30 })} />
+          </div>
+          <div className="box">
+            <div className="st-bars" style={{ display: 'flex', alignItems: 'flex-end', gap: 4, height: 64, direction: 'ltr' }}>
+              {(w.daily || []).map((d) => (
+                <div key={d.day} title={`${d.day}: ${d.n}`} style={{ flex: 1, height: `${Math.max(4, (100 * d.n) / max)}%`, background: 'var(--primary)', borderRadius: 3, opacity: d.n ? 1 : 0.25 }} />
+              ))}
+            </div>
+            <p className="muted small" style={{ marginBottom: 0 }}>{t('st.weather_chart_hint')}</p>
+            {(w.screens || []).map((r) => (
+              <div key={r.screen} className="row-between small">
+                <span>{t(`st.weather_screen_${r.screen}`)}</span>
+                <b className="st-num">{fmtN(r.today)} · {fmtN(r.d7)} · {fmtN(r.d30)}</b>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </>
+  );
+}
+
 function Overview({ data }) {
   const { t } = useI18n();
   const a = data.active;
@@ -232,6 +287,8 @@ function Overview({ data }) {
       </div>
 
       <NotificationCard />
+
+      <WeatherCard />
 
       <div className="section-title">{t('st.health_title')}</div>
       <div className="specs">
