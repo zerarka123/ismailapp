@@ -71,16 +71,26 @@ export function priceText(p, currency = 'DZD') {
   return `${fmt(n)} دج`;
 }
 
+const KIND_WORDS = {
+  boat: ['قارب للبيع', 'Bateau à vendre'],
+  engine: ['محرك للبيع', 'Moteur à vendre'],
+  equipment: ['معدات صيد للبيع', 'Matériel de pêche à vendre'],
+};
+
 // Builds the <head> tags of one listing; every dynamic value is escaped
 export function listingTags({ site, cfg, item }) {
   const id = item.id;
   const wilaya = item.wilayas?.name_ar || '';
+  const wilayaFr = item.wilayas?.name_fr || '';
   const price = priceText(item.price_dzd, item.price_currency);
-  const title = clean(item.title, 90) || 'إعلان';
-  const pageTitle = `${title} | مرسى`;
+  const title = clean(item.title, 70) || 'إعلان';
+  // French words people type in Google ("moteur à vendre Tipaza") next to the owner's own title
+  const kind = KIND_WORDS[item.kind] || null;
+  const tail = kind ? [`${kind[1]}${wilayaFr ? ` ${wilayaFr}` : ''}`, `${kind[0]}${wilaya ? ` ${wilaya}` : ''}`] : [];
+  const pageTitle = tail.length ? `${title} · ${tail[0]} | ${tail[1]} | مرسى` : `${title} | مرسى`;
   const lead = [price, wilaya].filter(Boolean).join(' · ');
-  const body = clean(item.description, 160);
-  const description = clean([lead, body].filter(Boolean).join(' — ') || 'إعلان على مرسى، سوق الصيادين وأصحاب القوارب.', 200);
+  const body = clean(item.description, 140);
+  const description = clean([lead, body, tail[0]].filter(Boolean).join(' — ') || 'إعلان على مرسى، سوق الصيادين وأصحاب القوارب.', 200);
   const images = [...(item.listing_images || [])].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
   const image = images[0]?.storage_path ? imageUrl(cfg, images[0].storage_path) : `${site}/icon-512.png`;
   const url = `${site}/listing/${id}`;
@@ -102,6 +112,17 @@ export function listingTags({ site, cfg, item }) {
       m('name', 'twitter:title', pageTitle),
       m('name', 'twitter:description', description),
       m('name', 'twitter:image', image),
-    ].join('\n'),
+      productLd({ item, title, description, image, url }),
+    ].filter(Boolean).join('\n'),
   };
+}
+
+// schema.org Product with its price, so search engines understand the page is something for sale
+function productLd({ item, title, description, image, url }) {
+  if (!['boat', 'engine', 'equipment'].includes(item.kind)) return '';
+  const n = Number(item.price_dzd);
+  const cur = { EUR: 'EUR', USD: 'USD' }[item.price_currency] || 'DZD';
+  const data = { '@context': 'https://schema.org', '@type': 'Product', name: title, description, image, url };
+  if (Number.isFinite(n) && n > 0) data.offers = { '@type': 'Offer', price: n, priceCurrency: cur, availability: 'https://schema.org/InStock', url, areaServed: 'DZ' };
+  return `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
 }

@@ -5,7 +5,7 @@
   try {
     var q = new URLSearchParams(location.search).get('lang');
     var saved = localStorage.getItem('marsa.lang');
-    lang = ok[q] ? q : ok[saved] ? saved : /^fr/.test(navigator.language) ? 'fr' : /^en/.test(navigator.language) ? 'en' : 'ar';
+    lang = ok[q] ? q : ok[saved] ? saved : /bot|crawl|spider|slurp|google|bing|yandex|facebookexternalhit/i.test(navigator.userAgent) ? 'ar' : /^fr/.test(navigator.language) ? 'fr' : /^en/.test(navigator.language) ? 'en' : 'ar';
     if (ok[q]) localStorage.setItem('marsa.lang', q);
   } catch (e) {
     /* storage blocked: Arabic */
