@@ -95,13 +95,7 @@ export default function SeaMap() {
   const hours = days.filter((d) => !d.locked).flatMap((d) => d.hours || []);
   const next = hours.filter((h) => h.t.slice(0, 13) >= now.slice(0, 13)).slice(0, 24);
   const cur = next[0];
-  const v = verdict(hours, now);
-  const today = days[0];
   const near = fc.data?.nearPort ? portById(fc.data.nearPort) : null;
-  const clash = next.find(windAgainstCurrent);
-  const rainNext = next.filter((_, i) => i % 3 === 0).slice(0, 8);
-  const rainMax = next.reduce((m, h) => Math.max(m, h.rain ?? 0), 0);
-  const rainAt = next.find((h) => (h.rain ?? 0) >= 0.5);
   const dir = (deg) => (dirKey(deg) ? t(`sea.dir_${dirKey(deg)}`) : '–');
   const stepTime = grid?.steps?.[step];
   // the hour the time slider points at: the point card follows the slider, like the map does.
@@ -119,6 +113,15 @@ export default function SeaMap() {
   }, [stepTime, hours, cur]);
   // the slider is on a day kept for Marsa Plus: say so instead of an empty card
   const stepLocked = !!stepTime && !sel && days.some((d) => d.locked && (!d.date || stepTime.startsWith(d.date)));
+  // everything in the sheet reads from the slider hour: verdict, next 24 h, rain, day timeline
+  const selIsNow = !!sel && sel.t.slice(0, 13) === now.slice(0, 13);
+  const ahead = sel ? hours.filter((h) => h.t.slice(0, 13) >= sel.t.slice(0, 13)).slice(0, 24) : [];
+  const v = sel ? verdict(hours, sel.t) : null;
+  const today = sel ? days.find((d) => d.date === sel.t.slice(0, 10)) || days[0] : days[0];
+  const clash = ahead.find(windAgainstCurrent);
+  const rainNext = ahead.filter((_, i) => i % 3 === 0).slice(0, 8);
+  const rainMax = ahead.reduce((m, h) => Math.max(m, h.rain ?? 0), 0);
+  const rainAt = ahead.find((h) => (h.rain ?? 0) >= 0.5);
   const stepLabel = stepTime ? new Date(`${stepTime}:00Z`).toLocaleString(locale, { weekday: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) : '';
 
   const labels = useMemo(
@@ -230,11 +233,11 @@ export default function SeaMap() {
               <button className="btn alt" onClick={() => setSaving(picked)}><Icon name="star" size={16} /> {t('map.save')}</button>
             </div>
 
-            {sheet === 'full' && (sel || cur) && (
+            {sheet === 'full' && sel && (
               <div className="seamap-full">
-                {v && cur && (
+                {v && (
                   <section className="sea-verdict">
-                    <span className={`sea-pill ${cur.level}`}>{t('sea.now_is', { level: t(`sea.${cur.level}`) })}</span>
+                    <span className={`sea-pill ${sel.level}`}>{selIsNow ? t('sea.now_is', { level: t(`sea.${sel.level}`) }) : t('map.sea_at', { level: t(`sea.${sel.level}`), at: stepLabel })}</span>
                     <div className="sea-verdict-main">{t(`sea.${v.kind}`, { at: v.at })}</div>
                     <p>{t('sea.max_next', { wave: num(v.waveMax, 1), wind: num(v.windMax) })}</p>
                   </section>
@@ -316,7 +319,7 @@ export default function SeaMap() {
                 )}
 
                 <div className="sea-hours">
-                  {next.filter((_, i) => i % 2 === 0).map((h) => (
+                  {ahead.filter((_, i) => i % 2 === 0).map((h) => (
                     <div key={h.t} className="sea-hour">
                       <span className="muted small">{h.t.slice(11, 13)}</span>
                       <Arrow deg={toward(h.windDir)} cls={h.level} />
