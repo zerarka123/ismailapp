@@ -928,6 +928,7 @@ export const MESSAGES = {
   'map.visibility': ['الرؤية {km} كم', 'Visibilité {km} km', 'Visibility {km} km'],
   'map.port_forecast': ['توقعات الموانئ (7 أيام)', 'Prévisions des ports (7 jours)', 'Port forecasts (7 days)'],
   'sea.water_t': ['حرارة الماء {n}°', 'Eau {n}°', 'Water {n}°'],
+  'map.hour_locked': ['هذه الساعة متاحة لمشتركي مرسى بلس.', 'Cette heure est réservée aux abonnés Marsa Plus.', 'This hour is for Marsa Plus subscribers.'],
   'sea.day_locked': ['هذا اليوم متاح لمشتركي مرسى بلس.', 'Ce jour est réservé aux abonnés Marsa Plus.', 'This day is for Marsa Plus subscribers.'],
   'sea.unavailable': ['التوقعات غير متاحة الآن.', 'Prévisions indisponibles pour le moment.', 'Forecast unavailable right now.'],
   'sea.safety': ['التوقعات تساعدك على القرار ولا تغني عن تعليمات حرس السواحل.', 'Les prévisions aident à décider et ne remplacent pas les consignes des garde-côtes.', 'Forecasts help you decide; they do not replace coast guard instructions.'],
