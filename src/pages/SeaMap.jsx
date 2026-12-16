@@ -104,6 +104,19 @@ export default function SeaMap() {
   const rainAt = next.find((h) => (h.rain ?? 0) >= 0.5);
   const dir = (deg) => (dirKey(deg) ? t(`sea.dir_${dirKey(deg)}`) : '–');
   const stepTime = grid?.steps?.[step];
+  // the hour the time slider points at: the point card follows the slider, like the map does.
+  // Same clock as the map (Algiers local "YYYY-MM-DDTHH:MM"); nearest hour within 3 h, else nothing.
+  const sel = useMemo(() => {
+    if (!stepTime) return cur;
+    const want = Date.parse(`${stepTime}:00Z`);
+    let best = null;
+    let gap = Infinity;
+    for (const h of hours) {
+      const d = Math.abs(Date.parse(`${h.t.slice(0, 16)}:00Z`) - want);
+      if (d < gap) { gap = d; best = h; }
+    }
+    return gap <= 3 * 3600e3 ? best : null;
+  }, [stepTime, hours, cur]);
   const stepLabel = stepTime ? new Date(`${stepTime}:00Z`).toLocaleString(locale, { weekday: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) : '';
 
   const labels = useMemo(
@@ -191,18 +204,18 @@ export default function SeaMap() {
                 <b>{near ? t('map.off_port', { km: fc.data?.nearKm ?? '–', port: portName(near, lang) }) : t('map.point')}</b>
                 <span className="muted small" dir="ltr">{fmtPos(picked.lat, picked.lon)}</span>
               </div>
-              {cur && <span className={`sea-pill ${cur.level}`}>{t(`sea.${cur.level}`)}</span>}
+              {sel && <span className={`sea-pill ${sel.level}`}>{t(`sea.${sel.level}`)}</span>}
             </div>
 
             {fc.loading && <p className="muted">{t('common.loading')}</p>}
             {fc.error && <p className="msg err">{t(fc.error === 'land' ? 'map.on_land' : fc.error === 'out_of_area' ? 'map.out_of_area' : 'sea.unavailable')}</p>}
             {fc.data?.stale && <p className="msg info">{t('sea.stale')}</p>}
 
-            {cur && (
+            {sel && (
               <div className="sea-tiles seamap-mini">
-                <div className="sea-tile"><span className="sea-tile-h">{t('sea.wave')}</span><b dir="ltr">{num(cur.wave, 1)} {t('unit.m')}</b><span className="muted small">{dir(cur.waveDir)}</span></div>
-                <div className="sea-tile"><span className="sea-tile-h">{t('sea.wind')}</span><b dir="ltr">{num(cur.wind)} <Arrow deg={toward(cur.windDir)} size={14} /></b><span className="muted small">{t('sea.kmh')} · {dir(cur.windDir)}</span></div>
-                <div className="sea-tile"><span className="sea-tile-h">{t('sea.water')}</span><b dir="ltr">{num(cur.water)}°</b><span className="muted small">{t('sea.air')} {num(cur.temp)}°</span></div>
+                <div className="sea-tile"><span className="sea-tile-h">{t('sea.wave')}</span><b dir="ltr">{num(sel.wave, 1)} {t('unit.m')}</b><span className="muted small">{dir(sel.waveDir)}</span></div>
+                <div className="sea-tile"><span className="sea-tile-h">{t('sea.wind')}</span><b dir="ltr">{num(sel.wind)} <Arrow deg={toward(sel.windDir)} size={14} /></b><span className="muted small">{t('sea.kmh')} · {dir(sel.windDir)}</span></div>
+                <div className="sea-tile"><span className="sea-tile-h">{t('sea.water')}</span><b dir="ltr">{num(sel.water)}°</b><span className="muted small">{t('sea.air')} {num(sel.temp)}°</span></div>
               </div>
             )}
 
@@ -211,9 +224,9 @@ export default function SeaMap() {
               <button className="btn alt" onClick={() => setSaving(picked)}><Icon name="star" size={16} /> {t('map.save')}</button>
             </div>
 
-            {sheet === 'full' && cur && (
+            {sheet === 'full' && (sel || cur) && (
               <div className="seamap-full">
-                {v && (
+                {v && cur && (
                   <section className="sea-verdict">
                     <span className={`sea-pill ${cur.level}`}>{t('sea.now_is', { level: t(`sea.${cur.level}`) })}</span>
                     <div className="sea-verdict-main">{t(`sea.${v.kind}`, { at: v.at })}</div>
@@ -221,23 +234,24 @@ export default function SeaMap() {
                   </section>
                 )}
 
+                {sel && (
                 <div className="sm-grid">
                   <div className="sm-card">
                     <span className="sm-h">{t('sea.wind')}</span>
-                    <Compass deg={toward(cur.windDir)} label={t('sea.from', { dir: dir(cur.windDir) })} />
-                    <b className="sm-big" dir="ltr">{num(cur.wind)} <small>{t('sea.kmh')}</small></b>
-                    <span className="muted small">{t('sea.from', { dir: dir(cur.windDir) })} · {t('sea.gusts', { n: num(cur.gust) })}</span>
-                    <span className="sm-tag">{t('map.beaufort', { n: beaufort(cur.wind) })}</span>
+                    <Compass deg={toward(sel.windDir)} label={t('sea.from', { dir: dir(sel.windDir) })} />
+                    <b className="sm-big" dir="ltr">{num(sel.wind)} <small>{t('sea.kmh')}</small></b>
+                    <span className="muted small">{t('sea.from', { dir: dir(sel.windDir) })} · {t('sea.gusts', { n: num(sel.gust) })}</span>
+                    <span className="sm-tag">{t('map.beaufort', { n: beaufort(sel.wind) })}</span>
                   </div>
                   <div className="sm-card">
                     <span className="sm-h">{t('sea.wave')}</span>
                     <div className="sm-wave">
-                      <span className="sm-gauge"><i className={goClass(cur.level)} style={{ height: `${Math.min(100, Math.round(((cur.wave ?? 0) / 3) * 100))}%` }} /></span>
+                      <span className="sm-gauge"><i className={goClass(sel.level)} style={{ height: `${Math.min(100, Math.round(((sel.wave ?? 0) / 3) * 100))}%` }} /></span>
                       <span className="sm-scale" dir="ltr"><span>3 m</span><span>1.5</span><span>0</span></span>
-                      <Arrow deg={toward(cur.waveDir)} size={30} />
+                      <Arrow deg={toward(sel.waveDir)} size={30} />
                     </div>
-                    <b className="sm-big" dir="ltr">{num(cur.wave, 1)} <small>{t('unit.m')}</small></b>
-                    <span className="muted small">{dir(cur.waveDir)}{cur.period != null ? ` · ${t('sea.period_s', { n: cur.period })}` : ''}</span>
+                    <b className="sm-big" dir="ltr">{num(sel.wave, 1)} <small>{t('unit.m')}</small></b>
+                    <span className="muted small">{dir(sel.waveDir)}{sel.period != null ? ` · ${t('sea.period_s', { n: sel.period })}` : ''}</span>
                   </div>
                   <div className="sm-card">
                     <span className="sm-h">{t('sea.col_swell')}</span>
@@ -245,25 +259,26 @@ export default function SeaMap() {
                       <path d="M4 22c10-12 20-12 30 0s20 12 30 0 20-12 30 0 16 8 22 4" />
                       <path d="M4 42c10-12 20-12 30 0s20 12 30 0 20-12 30 0 16 8 22 4" className="light" />
                     </svg>
-                    <b className="sm-big" dir="ltr">{num(cur.swell, 1)} <small>{t('unit.m')}</small></b>
-                    <span className="muted small">{dir(cur.swellDir)}{cur.swellPeriod != null ? ` · ${t('sea.period_s', { n: cur.swellPeriod })}` : ''}</span>
+                    <b className="sm-big" dir="ltr">{num(sel.swell, 1)} <small>{t('unit.m')}</small></b>
+                    <span className="muted small">{dir(sel.swellDir)}{sel.swellPeriod != null ? ` · ${t('sea.period_s', { n: sel.swellPeriod })}` : ''}</span>
                   </div>
                   <div className="sm-card">
                     <span className="sm-h">{t('sea.water')}</span>
-                    <b className="sm-big" dir="ltr">{num(cur.water)}°</b>
-                    <span className="muted small">{t('sea.air')} {num(cur.temp)}° {today && !today.locked ? `· ${t('sea.minmax', { min: num(today.tMin), max: num(today.tMax) })}` : ''}</span>
-                    {cur.pressure != null && <span className="muted small">{t('sea.pressure', { n: cur.pressure })}</span>}
+                    <b className="sm-big" dir="ltr">{num(sel.water)}°</b>
+                    <span className="muted small">{t('sea.air')} {num(sel.temp)}° {today && !today.locked ? `· ${t('sea.minmax', { min: num(today.tMin), max: num(today.tMax) })}` : ''}</span>
+                    {sel.pressure != null && <span className="muted small">{t('sea.pressure', { n: sel.pressure })}</span>}
                   </div>
                 </div>
+                )}
 
-                {cur.cur != null && (
+                {sel && sel.cur != null && (
                   <div className="sm-card wide">
                     <div className="sm-row">
-                      <Compass deg={cur.curDir} label={t('map.current')} />
+                      <Compass deg={sel.curDir} label={t('map.current')} />
                       <div className="grow">
                         <span className="sm-h">{t('map.current')}</span>
-                        <b className="sm-big" dir="ltr">{num(cur.cur, 1)} <small>{t('map.knots')}</small></b>
-                        <span className="muted small">{t('map.current_to', { dir: dir(cur.curDir), kmh: num((cur.cur ?? 0) * 1.852, 1) })}</span>
+                        <b className="sm-big" dir="ltr">{num(sel.cur, 1)} <small>{t('map.knots')}</small></b>
+                        <span className="muted small">{t('map.current_to', { dir: dir(sel.curDir), kmh: num((sel.cur ?? 0) * 1.852, 1) })}</span>
                       </div>
                     </div>
                     {clash && <p className="sm-warn">{t('map.wind_vs_current', { at: clash.t.slice(11, 16) })}</p>}
@@ -281,7 +296,7 @@ export default function SeaMap() {
                       </span>
                     ))}
                   </div>
-                  {cur.vis != null && <span className="muted small">{t('map.visibility', { km: num(cur.vis) })}</span>}
+                  {sel && sel.vis != null && <span className="muted small">{t('map.visibility', { km: num(sel.vis) })}</span>}
                 </div>
 
                 {today?.hours?.length > 0 && (
