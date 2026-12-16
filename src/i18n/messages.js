@@ -850,6 +850,7 @@ export const MESSAGES = {
   'sea.locating': ['نحدد موقعك…', 'Localisation…', 'Locating…'],
   'sea.gps_denied': ['لم تسمح بالموقع. اختر المرسى من القائمة.', 'Localisation refusée. Choisissez le port dans la liste.', 'Location not allowed. Pick the port from the list.'],
   'sea.gps_failed': ['تعذّر تحديد الموقع. اختر المرسى من القائمة.', 'Position introuvable. Choisissez le port dans la liste.', 'Could not find your position. Pick the port from the list.'],
+  'map.sea_at': ['البحر {level} على {at}', 'Mer {level} à {at}', 'Sea {level} at {at}'],
   'sea.now_is': ['البحر {level} الآن', 'Mer {level} maintenant', 'Sea {level} now'],
   'sea.go_all': ['مناسب للخروج طول اليوم', 'Sortie possible toute la journée', 'Fine to go out all day'],
   'sea.go_until': ['مناسب للخروج حتى {at}', 'Sortie possible jusqu’à {at}', 'Fine to go out until {at}'],
