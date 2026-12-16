@@ -117,6 +117,8 @@ export default function SeaMap() {
     }
     return gap <= 3 * 3600e3 ? best : null;
   }, [stepTime, hours, cur]);
+  // the slider is on a day kept for Marsa Plus: say so instead of an empty card
+  const stepLocked = !!stepTime && !sel && days.some((d) => d.locked && (!d.date || stepTime.startsWith(d.date)));
   const stepLabel = stepTime ? new Date(`${stepTime}:00Z`).toLocaleString(locale, { weekday: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) : '';
 
   const labels = useMemo(
@@ -210,6 +212,10 @@ export default function SeaMap() {
             {fc.loading && <p className="muted">{t('common.loading')}</p>}
             {fc.error && <p className="msg err">{t(fc.error === 'land' ? 'map.on_land' : fc.error === 'out_of_area' ? 'map.out_of_area' : 'sea.unavailable')}</p>}
             {fc.data?.stale && <p className="msg info">{t('sea.stale')}</p>}
+
+            {stepLocked && (
+              <Link className="msg info seamap-locked" to="/plus"><Icon name="lock" size={14} /> {t('map.hour_locked')}</Link>
+            )}
 
             {sel && (
               <div className="sea-tiles seamap-mini">
