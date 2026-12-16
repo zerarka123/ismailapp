@@ -62,7 +62,7 @@ export async function onRequestGet(context) {
 
       // ---- links to the listing pages (search engines follow them from the home page) ----
       const annLinks = [['/annonces/bateaux', ['قوارب للبيع', 'Bateaux à vendre', 'Boats for sale']], ['/annonces/moteurs', ['محركات للبيع', 'Moteurs hors-bord', 'Outboard engines']], ['/annonces/materiel-peche', ['معدات الصيد', 'Matériel de pêche', 'Fishing gear']]];
-      html = html.replace('<!--MARSA_ADS-->', `<section style="padding-bottom:0"><div class="in"><div class="head"><div>${ml(['الإعلانات', 'Annonces', 'Listings'], 'h2')}</div></div><nav class="chips" style="display:flex;flex-wrap:wrap;gap:10px">${annLinks.map(([h, n]) => `<a class="btn alt" href="${h}">${ml(n)}</a>`).join('')}<a class="btn alt" href="/annonces">${ml(['كل الإعلانات', 'Toutes les annonces', 'All listings'])}</a></nav></div></section><!--MARSA_ADS-->`);
+      html = html.replace('<!--MARSA_ADS-->', `<section style="padding-bottom:0"><div class="in"><div class="head"><div>${ml(['الإعلانات', 'Annonces', 'Listings'], 'h2')}</div></div><nav class="chips" style="display:flex;flex-wrap:wrap;gap:10px">${annLinks.map(([h, n]) => `<a class="btn alt" href="${h}">${ml(n)}</a>`).join('')}<a class="btn alt" href="/annonces">${ml(['كل الإعلانات', 'Toutes les annonces', 'All listings'])}</a><a class="btn alt" href="/meteo-marine">${ml(['🌊 حالة البحر', '🌊 Météo marine', '🌊 Sea forecast'])}</a></nav></div></section><!--MARSA_ADS-->`);
 
       // ---- sponsored ads ----
       if (Array.isArray(ads) && ads.length) {
