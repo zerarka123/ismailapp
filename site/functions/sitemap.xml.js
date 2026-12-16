@@ -1,5 +1,6 @@
 import { SITE, cached, esc, isAppOnlyCat, rest, supabaseConfig, wilayaSlug } from './_lib/site.js';
 import { KINDS } from './annonces/[[path]].js';
+import { PORTS } from './meteo-marine/[[path]].js';
 
 // /sitemap.xml — home, categories and active activities. Stopped activities drop out within minutes.
 export async function onRequestGet(context) {
@@ -18,6 +19,9 @@ export async function onRequestGet(context) {
     // branches shown in the app only (fishermen) are not listed
     for (const c of Array.isArray(cats) ? cats : []) if (!isAppOnlyCat(c.slug)) items.push(url(`${SITE}/c/${c.slug}`));
     // listing pages: /annonces, one per kind, and one per kind + wilaya that has at least one live listing
+    // sea forecast pages (change every few hours)
+    items.push(url(`${SITE}/meteo-marine`, day(Date.now())));
+    for (const p of PORTS) items.push(url(`${SITE}/meteo-marine/${p.slug}`, day(Date.now())));
     items.push(url(`${SITE}/annonces`));
     for (const [slug, k] of Object.entries(KINDS)) {
       items.push(url(`${SITE}/annonces/${slug}`));

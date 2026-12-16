@@ -1,1 +1,1 @@
-{ "version": 1, "include": ["/", "/c/*", "/a/*", "/annonces", "/annonces/*", "/sitemap.xml"], "exclude": [] }
+{ "version": 1, "include": ["/", "/c/*", "/a/*", "/annonces", "/annonces/*", "/meteo-marine", "/meteo-marine/*", "/sitemap.xml"], "exclude": [] }
