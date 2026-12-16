@@ -1,5 +1,9 @@
 // Helpers for the share-preview functions (no secrets here: the Supabase URL and anon key come from env).
 export const SITE_DEFAULT = 'https://app.marsadz.app';
+// Public marketing site: activities shown there have their main page at /a/:id (keep in sync with site/functions/_lib/site.js)
+export const SITE_PUBLIC = 'https://marsadz.app';
+export const APP_ONLY_CATS = { fishermen: 'fisher' };
+export const isAppOnlyCat = (slug) => Object.prototype.hasOwnProperty.call(APP_ONLY_CATS, slug);
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // Escapes text for use inside HTML text and attribute values
