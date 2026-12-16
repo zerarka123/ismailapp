@@ -72,6 +72,15 @@ export default function SeaMap() {
   const [msg, setMsg] = useState(null);
   const [proFailed, setProFailed] = useState(false); // no WebGL or the map file is missing: use the simple map
   const fc = usePointForecast(picked);
+  // open the slider on the current hour (the map's first step can be a few hours old)
+  const [stepSet, setStepSet] = useState(false);
+  useEffect(() => {
+    if (stepSet || !grid?.steps?.length) return;
+    const n = nowStamp().slice(0, 13);
+    const i = grid.steps.findIndex((s) => s.slice(0, 13) >= n);
+    setStep(i > 0 ? i - (grid.steps[i].slice(0, 13) > n ? 1 : 0) : 0);
+    setStepSet(true);
+  }, [grid, stepSet]);
 
   const pick = (p) => {
     if (!inSeaBox(p.lat, p.lon)) return setMsg(t('map.out_of_area'));
@@ -122,6 +131,11 @@ export default function SeaMap() {
   const rainNext = ahead.filter((_, i) => i % 3 === 0).slice(0, 8);
   const rainMax = ahead.reduce((m, h) => Math.max(m, h.rain ?? 0), 0);
   const rainAt = ahead.find((h) => (h.rain ?? 0) >= 0.5);
+  // verdict time: add the weekday when it falls on another day than the slider hour
+  const vHour = v?.at ? ahead.find((h) => h.t.slice(11, 16) === v.at) : null;
+  const vAt = vHour && vHour.t.slice(0, 10) !== sel.t.slice(0, 10)
+    ? new Date(`${vHour.t.slice(0, 16)}:00Z`).toLocaleString(locale, { weekday: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })
+    : v?.at;
   const stepLabel = stepTime ? new Date(`${stepTime}:00Z`).toLocaleString(locale, { weekday: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) : '';
 
   const labels = useMemo(
@@ -238,7 +252,7 @@ export default function SeaMap() {
                 {v && (
                   <section className="sea-verdict">
                     <span className={`sea-pill ${sel.level}`}>{selIsNow ? t('sea.now_is', { level: t(`sea.${sel.level}`) }) : t('map.sea_at', { level: t(`sea.${sel.level}`), at: stepLabel })}</span>
-                    <div className="sea-verdict-main">{t(`sea.${v.kind}`, { at: v.at })}</div>
+                    <div className="sea-verdict-main">{t(`sea.${v.kind}`, { at: vAt })}</div>
                     <p>{t('sea.max_next', { wave: num(v.waveMax, 1), wind: num(v.windMax) })}</p>
                   </section>
                 )}
