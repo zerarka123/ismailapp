@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>مرسى | تطبيق الصيادين والحرفيين وقطع غيار القوارب في الجزائر</title>
-<meta name="description" content="مرسى: الصيادون والحرفيون والميكانيكيون ومحلات معدات الصيد وغرف التبريد في تطبيق واحد. ابحث حسب الخدمة والولاية، وسجّل نشاطك مجانًا.">
+<title>مرسى Marsa | قوارب ومحركات للبيع، صيادون وحرفيون — Bateaux et moteurs à vendre en Algérie</title>
+<meta name="description" content="مرسى: قوارب ومحركات ومعدات صيد للبيع، وصيادون وحرفيون وميكانيكيون في الجزائر. Marsa : bateaux, moteurs hors-bord et matériel de pêche à vendre en Algérie, artisans et mécaniciens marins.">
 <meta name="theme-color" content="#03121c">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ar_DZ">
@@ -327,7 +327,7 @@ iosd_h:['<ol><li>افتح الرابط في <b>Safari</b>.</li><li>اضغط زر
 iosd_btn:['افتح التطبيق في Safari','Ouvrir l’application dans Safari','Open the app in Safari']
 };
 var IDX={ar:0,fr:1,en:2},lang='ar';
-try{var q=new URLSearchParams(location.search).get('lang'),sv=localStorage.getItem('marsa.lang');lang=IDX[q]!=null?q:IDX[sv]!=null?sv:(/^fr/.test(navigator.language)?'fr':/^en/.test(navigator.language)?'en':'ar')}catch(e){}
+try{var q=new URLSearchParams(location.search).get('lang'),sv=localStorage.getItem('marsa.lang');lang=IDX[q]!=null?q:IDX[sv]!=null?sv:/bot|crawl|spider|slurp|google|bing|yandex|facebookexternalhit/i.test(navigator.userAgent)?'ar':(/^fr/.test(navigator.language)?'fr':/^en/.test(navigator.language)?'en':'ar')}catch(e){}
 window.marsaT=function(k){var r=D[k];return r?r[IDX[lang]]:k};
 window.marsaApp=function(u){var x=new URL(u);x.searchParams.set('lang',lang);return x.toString()};
 function apply(){

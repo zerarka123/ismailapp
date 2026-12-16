@@ -75,6 +75,11 @@ const WILAYAS_LATIN = ['Adrar', 'Chlef', 'Laghouat', 'Oum El Bouaghi', 'Batna', 
 const arKey = (v) => String(v ?? '').replace(/[\u064B-\u065F\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/^ال/, '').replace(/\s+/g, '');
 const WILAYA_INDEX = new Map(WILAYAS_AR.map((n, i) => [arKey(n), i]));
 
+export const slugify = (v) => String(v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+// Wilaya page slug ("tipaza", "bejaia") from the Arabic name, and back
+export const wilayaSlug = (ar) => { const i = WILAYA_INDEX.get(arKey(ar)); return i == null ? '' : slugify(WILAYAS_LATIN[i]); };
+export const wilayaFromSlug = (slug) => { const i = WILAYAS_LATIN.findIndex((n) => slugify(n) === slug); return i < 0 ? null : WILAYAS_AR[i]; };
+
 // [ar, fr, en] of a wilaya from its Arabic name (unknown names stay as they are in every language)
 export function wilayaNames(ar) {
   const i = WILAYA_INDEX.get(arKey(ar));
@@ -129,7 +134,7 @@ export const T = {
 export const tr = (key, tag = 'span') => ml(T[key], tag);
 
 // Runs before first paint: picks the language like the landing page (?lang= → saved choice → browser), then swaps texts.
-const LANG_SCRIPT = `<script>(function(){var I={ar:1,fr:1,en:1},l='ar';try{var q=new URLSearchParams(location.search).get('lang'),s=localStorage.getItem('marsa.lang');l=I[q]?q:I[s]?s:/^fr/.test(navigator.language)?'fr':/^en/.test(navigator.language)?'en':'ar';if(I[q])localStorage.setItem('marsa.lang',q)}catch(e){}
+const LANG_SCRIPT = `<script>(function(){var I={ar:1,fr:1,en:1},l='ar';try{var q=new URLSearchParams(location.search).get('lang'),s=localStorage.getItem('marsa.lang');l=I[q]?q:I[s]?s:/bot|crawl|spider|slurp|google|bing|yandex|facebookexternalhit/i.test(navigator.userAgent)?'ar':/^fr/.test(navigator.language)?'fr':/^en/.test(navigator.language)?'en':'ar';if(I[q])localStorage.setItem('marsa.lang',q)}catch(e){}
 function a(){var h=document.documentElement;h.lang=l;h.dir=l==='ar'?'rtl':'ltr';
 document.querySelectorAll('[data-ml]').forEach(function(n){var v=n.getAttribute('data-'+l);if(v!=null)n.textContent=v});
 var t=document.querySelector('meta[name=ml-title]');if(t)document.title=(t.getAttribute('data-'+l)||t.getAttribute('data-ar'))+' | '+(l==='ar'?'مرسى':'Marsa');
