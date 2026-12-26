@@ -21,7 +21,7 @@ export const LEGAL = {
         'نسجّل أيضًا الإعلانات الداخلية (أخبار مرسى) التي قرأتها، وتاريخ آخر دخول لك.',
         'معرّف الإشعارات: إذا فعّلت الإشعارات نحفظ معرّف جهازك أو اشتراك متصفحك لإرسال إشعارات مرسى. تُرسل إشعارات الويب عبر خدمة الإشعارات التابعة لمتصفحك أو جهازك.',
         'إحصائيات الاستعمال: نسجّل معرّفًا عشوائيًا مجهولًا لجهازك (لا يحمل اسمك)، ومرات فتح التطبيق، وصفحات الإعلانات والأنشطة التي تفتحها، وضغطك على أزرار الاتصال وواتساب. قد نربطها بحسابك إن كنت مسجّلًا الدخول. نستعملها فقط لمعرفة عدد المستخدمين وتحسين التطبيق، ولا نشاركها مع أي طرف ثالث ولا نستعملها للإعلانات. عند حذف حسابك تُفصل هذه السجلات عن هويتك.',
-        'اشتراك مرسى بلس: المدة والمبلغ وتاريخ الدفع، ومع بريدي موب رقم العملية وصورة الوصل التي ترسلها. يراها فريق الإدارة فقط للتأكد من الدفع. الدفع بالبطاقة يتم في صفحة Chargily Pay، ولا يصلنا رقم بطاقتك.',
+        'اشتراك مرسى بلس: المدة والمبلغ وتاريخ الدفع، ومع بريدي موب رقم العملية وصورة الوصل التي ترسلها. يراها فريق الإدارة فقط للتأكد من الدفع.',
         'بيانات تقنية: عنوان IP وسجلات تقنية لدى مزوّدي الخدمة، لأغراض الأمان وحل الأعطال.',
       ]],
       ['ما لا نفعله', [
@@ -123,7 +123,7 @@ const LEGAL_FR = {
         'Nous enregistrons aussi les actualités Marsa lues et la date de votre dernière visite.',
         'Identifiant de notification : si vous activez les notifications, nous enregistrons l’identifiant de votre appareil ou l’abonnement de votre navigateur pour envoyer les notifications Marsa. Les notifications web passent par le service de votre navigateur ou appareil.',
         'Statistiques d’utilisation : nous enregistrons un identifiant aléatoire et anonyme de votre appareil (sans votre nom), les ouvertures de l’application, les pages d’annonces et d’activités consultées et vos appuis sur les boutons d’appel et WhatsApp. Elles peuvent être liées à votre compte si vous êtes connecté. Nous les utilisons uniquement pour compter les utilisateurs et améliorer l’application ; elles ne sont partagées avec aucun tiers ni utilisées pour la publicité. À la suppression du compte, ces enregistrements sont dissociés de votre identité.',
-        'Abonnement Marsa Plus : durée, montant et date du paiement et, avec BaridiMob, le numéro de l’opération et la photo du reçu que vous envoyez. Seule l’administration les voit, pour vérifier le paiement. Le paiement par carte se fait sur la page de Chargily Pay ; nous ne recevons pas votre numéro de carte.',
+        'Abonnement Marsa Plus : durée, montant et date du paiement et, avec BaridiMob, le numéro de l’opération et la photo du reçu que vous envoyez. Seule l’administration les voit, pour vérifier le paiement.',
         'Données techniques : adresse IP et journaux techniques chez nos prestataires, à des fins de sécurité et de résolution de pannes.',
       ]],
       ['Ce que nous ne faisons pas', [
@@ -222,7 +222,7 @@ const LEGAL_EN = {
         'We also record which Marsa news items you have read and when you were last seen.',
         'Notification identifier: if you turn on notifications, we store your device identifier or browser subscription to send Marsa notifications. Web notifications are delivered through your browser’s or device’s push service.',
         'Usage statistics: we record a random, anonymous identifier of your device (it does not contain your name), app opens, the listing and business pages you open, and your taps on the call and WhatsApp buttons. They may be linked to your account if you are signed in. We use them only to count users and improve the app; they are not shared with any third party or used for advertising. When you delete your account, these records are detached from your identity.',
-        'Marsa Plus subscription: period, amount and payment date and, with BaridiMob, the operation number and the receipt photo you send. Only the admin team sees them, to check the payment. Card payment happens on Chargily Pay’s page; we never receive your card number.',
+        'Marsa Plus subscription: period, amount and payment date and, with BaridiMob, the operation number and the receipt photo you send. Only the admin team sees them, to check the payment.',
         'Technical data: IP address and technical logs kept by our service providers, for security and troubleshooting.',
       ]],
       ['What we do not do', [

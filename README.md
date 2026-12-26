@@ -173,15 +173,14 @@ Node 22+، JDK 21، Android Studio Otter (2025.2.1) أو أحدث مع Android S
 
 ## الدفع في مرسى بلس — الإصدار 2.0
 - **بريدي موب:** المستخدم يحوّل إلى RIP مرسى ثم يرسل رقم العملية وصورة الوصل. يفتح بلس **مباشرة** لمدة 48 ساعة (قابلة للتغيير)، والمدير يضغط «وصل المبلغ» فتبدأ المدة المدفوعة، أو «لم يصل» فيُغلق. رقم العملية يُقبل مرة واحدة، ومن رُفضت له دفعة لا يستفيد من الفتح الفوري. (بريد الجزائر لا يعطي API لحساب CCP شخصي، لذلك لا يمكن التأكد آليًا من التحويل.)
-- **الذهبية / CIB:** عبر Chargily Pay، تلقائي 100%: الـ webhook الموقّع يفتح المدة كاملة وحده.
+- **البطاقة (الذهبية / CIB):** غير معروضة حاليًا، الدفع ببريدي موب فقط. دالتا `plus-checkout` و`plus-webhook` (Chargily) محفوظتان لوقت لاحق ولا تحتاج نشرهما.
 - **نسخة Google Play:** لا تعرض السعر ولا الدفع (سياسة Google للاشتراكات الرقمية). الدفع في app.marsadz.app والتطبيق المثبّت من المتصفح.
 
 **التفعيل (الترتيب مهم):**
 1. قاعدة البيانات: نفّذ `scripts/migrations/032_plus_payments.sql`.
-2. الدوال: انسخ `supabase/functions/` (`_shared`, `plus-checkout`, `plus-webhook`, `send-push`, `sea-forecast`, `sea-grid`, `sea-alert`) إلى `volumes/functions/` ثم `docker compose restart functions`.
+2. الدوال: انسخ `supabase/functions/` (`_shared`, `send-push`, `sea-forecast`, `sea-grid`, `sea-alert`) إلى `volumes/functions/` ثم `docker compose restart functions`.
 3. ارفع الواجهة (دمج في `main`).
 4. في التطبيق: الإدارة ← ⭐ مرسى بلس ← «الأسعار وطرق الدفع»: السعر، RIP، الاسم، ثم «تفعيل بريدي موب».
-5. البطاقة (لاحقًا): أضف `CHARGILY_SECRET_KEY` إلى متغيرات حاوية `functions`، جرّب بمفتاح `test_sk_` أولًا، ثم `live_sk_`، وفعّل «الذهبية / CIB».
-6. **Open-Meteo:** الخطة المجانية لغير التجاري. قبل البيع اشترك في خطة تجارية وضع `OPEN_METEO_API_KEY` في متغيرات حاوية `functions`.
+5. **Open-Meteo:** الخطة المجانية لغير التجاري. قبل البيع اشترك في خطة تجارية وضع `OPEN_METEO_API_KEY` في متغيرات حاوية `functions`.
 
 - الاختبار: `npm run test:plus`.

@@ -13,7 +13,7 @@ function Settings({ s, onSaved }) {
   const { t } = useI18n();
   const [f, setF] = useState({
     month: s.price_month ?? '', year: s.price_year ?? '', rip: s.rip ?? '', holder: s.holder ?? '',
-    manual: s.manual_on, card: s.card_on, trial: s.trial_hours,
+    manual: s.manual_on, trial: s.trial_hours,
   });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -32,7 +32,7 @@ function Settings({ s, onSaved }) {
     setErr('');
     setBusy(true);
     const { error } = await supabase.rpc('admin_save_plus_settings', {
-      p_month: month, p_year: year, p_rip: rip, p_holder: f.holder, p_manual: f.manual, p_card: f.card, p_trial_hours: trial,
+      p_month: month, p_year: year, p_rip: rip, p_holder: f.holder, p_manual: f.manual, p_card: false, p_trial_hours: trial,
     });
     setBusy(false);
     if (error) return setErr(errorText(error));
@@ -49,7 +49,6 @@ function Settings({ s, onSaved }) {
       <div className="field"><label>{t('apl.holder')}</label><input className="input" value={f.holder} onChange={set('holder')} maxLength={80} /></div>
       <div className="field"><label>{t('apl.trial')}</label><input className="input" dir="ltr" inputMode="numeric" value={f.trial} onChange={set('trial')} /></div>
       <p><label><input type="checkbox" checked={f.manual} onChange={set('manual')} /> {t('apl.manual_on')}</label></p>
-      <p><label><input type="checkbox" checked={f.card} onChange={set('card')} /> {t('apl.card_on')}</label></p>
       {err && <p className="msg err" role="alert">{err}</p>}
       <button className="btn sm" disabled={busy}>{busy ? t('common.wait') : t('common.save')}</button>
     </form>

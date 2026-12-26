@@ -9,14 +9,14 @@ export const CAN_SELL = !Capacitor.isNativePlatform();
 
 export const RECEIPTS = 'plus-receipts';
 
-// { month, year, manual, card, trial_hours, rip, holder } or null when nothing is for sale (or before migration 032)
+// { month, year, manual, trial_hours, rip, holder } or null when nothing is for sale (or before migration 032)
 export function usePlusOffer(userId) {
   const [offer, setOffer] = useState(undefined);
   useEffect(() => {
     if (!CAN_SELL) return setOffer(null);
     let live = true;
     supabase.rpc('plus_offer').then(({ data }) => {
-      if (live) setOffer(data && (data.month || data.year) && (data.manual || data.card) ? data : null);
+      if (live) setOffer(data && (data.month || data.year) && data.manual ? data : null);
     });
     return () => {
       live = false;
