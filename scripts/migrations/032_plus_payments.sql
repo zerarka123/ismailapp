@@ -8,7 +8,7 @@
 --   chargily   Edahabia / CIB card on Chargily Pay. The signed webhook (function plus-webhook) opens the whole paid
 --              period by itself, nobody has to do anything.
 --
--- plus_settings  one row: prices, RIP, what is switched on. Nothing is for sale until the admin fills it.
+-- plus_settings  one row: prices, RIP, what is switched on. Nothing is for sale until the admin adds the RIP and turns it on.
 -- plus_payments  every payment. Users read their own rows; nobody writes them directly, only the functions below.
 
 create table if not exists public.plus_settings (
@@ -22,7 +22,8 @@ create table if not exists public.plus_settings (
   trial_hours  smallint not null default 48 check (trial_hours between 0 and 168),
   updated_at   timestamptz not null default now()
 );
-insert into public.plus_settings (id) values (1) on conflict do nothing;
+-- starting prices: 1000 DZD a month, 10000 DZD a year (changed in the app; running this file again keeps the admin's prices)
+insert into public.plus_settings (id, price_month, price_year) values (1, 1000, 10000) on conflict do nothing;
 alter table public.plus_settings enable row level security;   -- no policy: read and written through the functions
 revoke all on public.plus_settings from anon, authenticated;
 

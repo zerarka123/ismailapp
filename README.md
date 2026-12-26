@@ -180,7 +180,7 @@ Node 22+، JDK 21، Android Studio Otter (2025.2.1) أو أحدث مع Android S
 1. قاعدة البيانات: نفّذ `scripts/migrations/032_plus_payments.sql`.
 2. الدوال: انسخ `supabase/functions/` (`_shared`, `send-push`, `sea-forecast`, `sea-grid`, `sea-alert`) إلى `volumes/functions/` ثم `docker compose restart functions`.
 3. ارفع الواجهة (دمج في `main`).
-4. في التطبيق: الإدارة ← ⭐ مرسى بلس ← «الأسعار وطرق الدفع»: السعر، RIP، الاسم، ثم «تفعيل بريدي موب».
+4. في التطبيق: الإدارة ← ⭐ مرسى بلس ← «الأسعار وطرق الدفع»: السعر جاهز (1000 دج للشهر، 10000 دج للسنة)، أدخل RIP والاسم، ثم «تفعيل بريدي موب».
 5. **Open-Meteo:** الخطة المجانية لغير التجاري. قبل البيع اشترك في خطة تجارية وضع `OPEN_METEO_API_KEY` في متغيرات حاوية `functions`.
 
 - الاختبار: `npm run test:plus`.
