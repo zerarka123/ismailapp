@@ -114,30 +114,13 @@ export function useSeaPort(wilayaId) {
   return { port: portById(sel.id), km: sel.km, gps: sel.gps, choose, locate, locating, gpsError };
 }
 
-// "Is Marsa Plus active for me?" read from the user's own row (RLS)
-export function usePlus(userId) {
-  const [plus, setPlus] = useState({ active: false, until: null, loading: !!userId });
-  useEffect(() => {
-    if (!userId) {
-      setPlus({ active: false, until: null, loading: false });
-      return undefined;
-    }
-    let live = true;
-    supabase
-      .from('plus_subscriptions')
-      .select('expires_at')
-      .eq('user_id', userId)
-      .maybeSingle()
-      .then(({ data }) => {
-        if (!live) return;
-        const until = data?.expires_at ? new Date(data.expires_at) : null;
-        setPlus({ active: !!until && until > new Date(), until, loading: false });
-      });
-    return () => {
-      live = false;
-    };
-  }, [userId]);
-  return plus;
+// Forget the saved forecasts (after Marsa Plus opens or ends, the locked days change)
+export function clearSeaCache() {
+  try {
+    Object.keys(localStorage).filter((k) => k.startsWith(CACHE_PREFIX)).forEach((k) => localStorage.removeItem(k));
+  } catch {
+    /* storage blocked */
+  }
 }
 
 // Compass point a wind or wave comes from (8 directions) -> i18n key suffix

@@ -34,6 +34,9 @@ const TEXT: Record<string, [string, string, string]> = {
   fish_offer: ['✅ بائع أجاب على طلبك: متوفر', '✅ Un vendeur a répondu : disponible', '✅ A seller replied: available'],
   new_work: ['📸 أعمال جديدة من {business}', '📸 Nouvelles réalisations de {business}', '📸 New work from {business}'],
   sea_alert: ['⚠️ بحر خطير {when} في {port}', '⚠️ Mer dangereuse {when} à {port}', '⚠️ Dangerous sea {when} at {port}'],
+  plus_on: ['⭐ مرسى بلس مفعّل', '⭐ Marsa Plus est activé', '⭐ Marsa Plus is active'],
+  plus_rejected: ['لم نجد دفعتك لمرسى بلس', 'Paiement Marsa Plus introuvable', 'Marsa Plus payment not found'],
+  plus_new: ['💰 دفعة بلس جديدة: {amount} دج', '💰 Nouveau paiement Plus : {amount} DA', '💰 New Plus payment: {amount} DZD'],
   generic: ['إشعار جديد', 'Nouvelle notification', 'New notification'],
 };
 const BRANCHES: Record<string, [string, string]> = {
@@ -74,6 +77,9 @@ function render(type: string, p: Record<string, string>, lang: Lang) {
     return { title: fill(TEXT.sea_alert[i], { when, port }), body };
   }
   if (type === 'new_work') return { title: fill(TEXT.new_work[i], { business: p.business || '' }), body: branchName(p, lang) };
+  if (type === 'plus_on') return { title: TEXT.plus_on[i], body: [`حتى ${p.until}`, `Jusqu’au ${p.until}`, `Until ${p.until}`][i] };
+  if (type === 'plus_rejected') return { title: TEXT.plus_rejected[i], body: p.note || '' };
+  if (type === 'plus_new') return { title: fill(TEXT.plus_new[i], { amount: p.amount || '' }), body: p.name || '' };
   return { title: TEXT.generic[i], body: p.title || '' };
 }
 
