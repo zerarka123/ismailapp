@@ -186,7 +186,14 @@ export function shapeOpenMeteo(marine, weather) {
   });
 }
 
+// With a paid Open-Meteo plan (needed once Marsa Plus is sold: the free API is for non-commercial use), set the secret
+// OPEN_METEO_API_KEY on the server and the requests go to the customer servers.
 async function omGet(base, points, vars, days, extra = {}) {
+  const key = globalThis.Deno?.env.get('OPEN_METEO_API_KEY');
+  if (key) {
+    base = base.replace('https://', 'https://customer-');
+    extra = { ...extra, apikey: key };
+  }
   const q = new URLSearchParams({
     latitude: points.map((p) => p.lat).join(','),
     longitude: points.map((p) => p.lon).join(','),

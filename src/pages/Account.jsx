@@ -87,6 +87,10 @@ export default function Account() {
     // sweep everything left under the user's folder (avatars, videos, files not tracked in tables)
     try {
       await removeUserFolder(user.id);
+      // payment receipts (migration 032): the bucket may not exist yet on an older server
+      await removeUserFolder(user.id, ['plus-receipts']).catch((e) => {
+        if (!/bucket not found/i.test(e?.message || '')) throw e;
+      });
     } catch (e) {
       setBusy(false);
       return setMsg({ type: 'err', text: errorText(e) });
@@ -110,6 +114,7 @@ export default function Account() {
         <Link to="/my-listings"><Icon name="list" />{t('acc.my_listings')}</Link>
         <Link to="/favorites"><Icon name="star" />{t('nav.favorites')}</Link>
         <Link to="/notifications"><Icon name="bell" />{t('notif.title')}</Link>
+        <Link to="/plus"><Icon name="star" />{t('plus.name')}</Link>
         <Link to="/news"><Icon name="megaphone" />{t('ann.news_title')}</Link>
         {pro ? (
           <Link to={pro.status === 'active' ? `/pro/${pro.id}` : '/register-business'}><Icon name="store" />{t('acc.business', { name: pro.business_name })} <span className={`pill ${pro.status === 'active' ? 'ok' : 'warn'}`}>{t(`pstatus.${pro.status}`)}</span></Link>
