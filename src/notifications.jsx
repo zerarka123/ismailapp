@@ -41,6 +41,9 @@ export function notificationText(n) {
   if (n.type === 'new_work') {
     return { title: tr('notif.new_work', { business: p.business || '' }), body: categoryName({ slug: p.branch, name_ar: p.branch_ar }) };
   }
+  if (n.type === 'plus_on') return { title: tr('notif.plus_on'), body: tr('plus.active_until', { date: p.until || '' }) };
+  if (n.type === 'plus_rejected') return { title: tr('notif.plus_rejected'), body: p.note || '' };
+  if (n.type === 'plus_new') return { title: tr('notif.plus_new', { amount: p.amount || '' }), body: p.name || '' };
   return { title: tr('notif.generic'), body: p.title || '' };
 }
 

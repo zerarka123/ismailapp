@@ -186,7 +186,17 @@ export function shapeOpenMeteo(marine, weather) {
   });
 }
 
+// The free api.open-meteo.com is for non-commercial use. Once Marsa Plus is sold, set ONE of these on the server:
+//   OPEN_METEO_URL      our own Open-Meteo server (scripts/server/open-meteo.sh), e.g. http://open-meteo:8080
+//   OPEN_METEO_API_KEY  a paid Open-Meteo plan
 async function omGet(base, points, vars, days, extra = {}) {
+  const own = globalThis.Deno?.env.get('OPEN_METEO_URL');
+  const key = globalThis.Deno?.env.get('OPEN_METEO_API_KEY');
+  if (own) base = own.replace(/\/+$/, '') + new URL(base).pathname;
+  else if (key) {
+    base = base.replace('https://', 'https://customer-');
+    extra = { ...extra, apikey: key };
+  }
   const q = new URLSearchParams({
     latitude: points.map((p) => p.lat).join(','),
     longitude: points.map((p) => p.lon).join(','),
@@ -195,7 +205,7 @@ async function omGet(base, points, vars, days, extra = {}) {
     timezone: 'Africa/Algiers',
     ...extra,
   });
-  const res = await fetch(`${base}?${q}`, { signal: AbortSignal.timeout(25000) });
+  const res = await fetch(`${base}?${q}`, { signal: AbortSignal.timeout(own ? 50000 : 25000) });
   if (!res.ok) throw new Error(`openmeteo ${res.status} ${(await res.text()).slice(0, 200)}`);
   return asList(await res.json());
 }

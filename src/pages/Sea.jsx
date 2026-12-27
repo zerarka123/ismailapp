@@ -7,6 +7,7 @@ import Icon from '../components/Icon.jsx';
 import NotifyPrompt from '../components/NotifyPrompt.jsx';
 import { goBack } from '../lib/goBack';
 import { WEATHER_URL } from '../config';
+import { usePlusOffer } from '../lib/plus';
 import { PORTS, useSeaForecast, useSeaPort, verdict, nowStamp, dirKey } from '../lib/sea';
 
 // "الطقس البحري": the screen behind the cloud button. Data from the sea-forecast edge function (Open-Meteo).
@@ -35,6 +36,8 @@ export default function Sea() {
   const nav = useNavigate();
   const sp = useSeaPort(profile?.wilaya_id ?? null);
   const { data, loading, error, reload } = useSeaForecast(sp.port.id, user?.id);
+
+  const offer = usePlusOffer(user?.id);
 
   const now = nowStamp();
   const days = data?.days || [];
@@ -170,7 +173,7 @@ export default function Sea() {
         <Link className="sea-plus-card" to="/plus">
           <Icon name="star" size={26} />
           <span className="grow"><b>{t('plus.name')}</b><br /><span className="small">{t('plus.banner')}</span></span>
-          <b>{t('plus.soon')}</b>
+          {offer && <b>{t('plus.subscribe')}</b>}
         </Link>
       )}
 

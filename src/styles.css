@@ -333,6 +333,18 @@ a.lcard-img { text-decoration: none; }
 .plus-feats { padding: 6px 16px 12px; }
 .plus-feat { display: flex; gap: 12px; align-items: flex-start; padding: 11px 0; border-bottom: 1px solid #eef5fb; line-height: 1.45; }
 .plus-check { flex: none; width: 28px; height: 28px; border-radius: 50%; background: #e6f6ee; color: var(--ok); display: grid; place-items: center; }
+.plus-pay { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+.plus-pay form { display: flex; flex-direction: column; gap: 10px; }
+.plus-pay .field { margin: 0; }
+.plus-pay p { margin: 0; }
+.plus-plans { display: grid; gap: 10px; }
+.plus-plan { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 8px; border-radius: 16px; border: 2px solid var(--line); background: #fff; color: var(--ink); font: inherit; cursor: pointer; }
+.plus-plan b { font-size: 20px; }
+.plus-plan.on { border-color: var(--primary); background: #e3f1fb; }
+.plus-step { line-height: 1.6; }
+.plus-copy { display: flex; align-items: center; gap: 10px; background: var(--bg); border-radius: 14px; padding: 10px 14px; overflow-wrap: anywhere; }
+.plus-copy .mini { flex: none; min-height: 40px; }
+.plus-receipt { display: block; width: 100%; max-height: 420px; object-fit: contain; border-radius: 12px; background: var(--bg); margin-top: 10px; }
 .chips.wrap { flex-wrap: wrap; overflow: visible; padding-top: 4px; }
 .fish-hero { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; }
 .fish-big { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 130px; text-align: center; padding: 14px 8px; border-radius: 20px; background: linear-gradient(160deg, var(--primary), #0B2A4A); color: #fff; text-decoration: none; }

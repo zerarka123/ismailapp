@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '../supabase';
 import { useAuth } from '../auth.jsx';
 import { useI18n } from '../i18n/index.jsx';
@@ -16,6 +16,7 @@ import AdminAnnouncements from '../components/AdminAnnouncements.jsx';
 import AdminListings from '../components/AdminListings.jsx';
 import AdminStats from '../components/AdminStats.jsx';
 import AdminSponsors from '../components/AdminSponsors.jsx';
+import AdminPlus from '../components/AdminPlus.jsx';
 import { getWilayas, getGuideCategories } from '../lib/refData';
 
 const TONE = { pending: 'warn', active: 'ok', suspended: 'bad' };
@@ -122,7 +123,8 @@ function EditPro({ p, cats, wilayas, onDone, onCancel }) {
 export default function Admin() {
   const { profile } = useAuth();
   const { t } = useI18n();
-  const [tab, setTab] = useState('pros');
+  const [params] = useSearchParams();
+  const [tab, setTab] = useState(params.get('tab') === 'plus' ? 'plus' : 'pros'); // /admin?tab=plus: from the "new payment" notification
   const [pros, setPros] = useState(null);
   const [reports, setReports] = useState(null);
   const [sponsored, setSponsored] = useState([]);
@@ -224,6 +226,7 @@ export default function Admin() {
         <button className={`btn sm seg-wide ${tab === 'announce' ? '' : 'alt'}`} onClick={() => setTab('announce')}>📣 {t('ann.admin_tab')}</button>
         <button className={`btn sm ${tab === 'sponsors' ? '' : 'alt'}`} onClick={() => setTab('sponsors')}>🏭 {t('sp.tab')}</button>
         <button className={`btn sm ${tab === 'stats' ? '' : 'alt'}`} onClick={() => setTab('stats')}>📊 {t('st.tab')}</button>
+        <button className={`btn sm seg-wide ${tab === 'plus' ? '' : 'alt'}`} onClick={() => setTab('plus')}>⭐ {t('plus.name')}</button>
       </div>
       {msg && <p className={`msg ${msg.type}`}>{msg.text}</p>}
 
@@ -302,6 +305,8 @@ export default function Admin() {
       {tab === 'stats' && <AdminStats />}
 
       {tab === 'sponsors' && <AdminSponsors />}
+
+      {tab === 'plus' && <AdminPlus />}
 
       {tab === 'sponsored' && (
         <>
