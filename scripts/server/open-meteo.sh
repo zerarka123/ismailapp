@@ -39,7 +39,7 @@ NET=$(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{e
 say "1/4 weather server (first time: about 1 GB to download)"
 docker pull -q "$IMAGE" >/dev/null
 docker rm -f open-meteo >/dev/null 2>&1 || true
-docker run -d --name open-meteo --restart unless-stopped --network "$NET" --memory 1500m \
+docker run -d --name open-meteo --restart unless-stopped --network "$NET" --memory 1500m --cap-drop ALL --security-opt no-new-privileges \
   -v open-meteo-data:/app/data -e REMOTE_DATA_DIRECTORY=https://openmeteo.s3.amazonaws.com/data/ -e CACHE_SIZE=2GB \
   -e REMOTE_DATA_MAX_CONCURRENT_FETCHES=48 -e REMOTE_DATA_HTTP_CONNECTIONS=64 \
   -e REMOTE_DATA_PRELOAD_MAX_AGE_SECONDS=50400 -e REMOTE_DATA_PRELOAD_MINIMUM_READS=1 \
