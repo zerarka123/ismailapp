@@ -4,6 +4,7 @@ import { useI18n } from '../i18n/index.jsx';
 import { errorText } from '../errors';
 import { fmtDate, isMissingSchema } from '../lib/format';
 import { RECEIPTS } from '../lib/plus';
+import { isNative, registerWebPush, webPushSupported } from '../lib/push';
 
 const TONE = { pending: 'warn', confirmed: 'ok', rejected: 'bad', failed: 'bad' };
 const numOrNull = (v) => (String(v).trim() === '' ? null : Number(v));
@@ -55,6 +56,55 @@ function Settings({ s, onSaved }) {
   );
 }
 
+// "Will this phone ring when somebody pays?" Shows the answer, turns it on, and sends a real test (migration 033).
+function PushCheck() {
+  const { t } = useI18n();
+  const [state, setState] = useState(null); // 'on' | 'off' | 'denied' | 'install' | 'native'
+  const [msg, setMsg] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  const check = useCallback(async () => {
+    if (await isNative()) return setState('native');
+    if (!webPushSupported()) return setState('install');
+    if (Notification.permission === 'denied') return setState('denied');
+    const reg = await navigator.serviceWorker.getRegistration();
+    const sub = await reg?.pushManager.getSubscription();
+    setState(Notification.permission === 'granted' && sub ? 'on' : 'off');
+  }, []);
+  useEffect(() => {
+    check().catch(() => setState('off'));
+  }, [check]);
+
+  async function enable() {
+    setBusy(true);
+    await registerWebPush(true).catch(() => false);
+    await check().catch(() => {});
+    setBusy(false);
+  }
+  async function test() {
+    setBusy(true);
+    setMsg(null);
+    if (state === 'on') await registerWebPush().catch(() => false); // make sure the server knows this device
+    const { data, error } = await supabase.rpc('admin_test_push');
+    setBusy(false);
+    if (error) return setMsg({ type: 'err', text: isMissingSchema(error) ? t('apl.push_migration') : errorText(error) });
+    setMsg(data > 0 ? { type: 'ok', text: t('apl.push_sent', { n: data }) } : { type: 'err', text: t('apl.push_none') });
+  }
+
+  if (!state) return null;
+  return (
+    <div className="box">
+      <b>{t('apl.push_title')}</b>
+      {state !== 'native' && <p className={`msg ${state === 'on' ? 'ok' : 'err'}`}>{t(`apl.push_${state}`)}</p>}
+      <div className="mine-actions">
+        {state === 'off' && <button className="mini primary" disabled={busy} onClick={enable}>{t('apl.push_enable')}</button>}
+        <button className="mini" disabled={busy} onClick={test}>{busy ? t('common.wait') : t('apl.push_test')}</button>
+      </div>
+      {msg && <p className={`msg ${msg.type}`} role="status">{msg.text}</p>}
+    </div>
+  );
+}
+
 // Admin -> Marsa Plus: who paid, BaridiMob payments to confirm, prices and payment methods (migration 032)
 export default function AdminPlus() {
   const { t } = useI18n();
@@ -103,6 +153,7 @@ export default function AdminPlus() {
             <div className="box"><span className="muted small">{t('apl.active')}</span><br /><b>{d.active}</b></div>
             <div className="box"><span className="muted small">{t('apl.month_total')}</span><br /><b>{d.month_total} {t('price.currency')}</b></div>
           </div>
+          <PushCheck />
           <div className="box">
             <button className="linkbtn" aria-expanded={open} onClick={() => setOpen(!open)}>{t('apl.settings')}</button>
             {open && <Settings s={d.settings} onSaved={() => { setOpen(false); setMsg({ type: 'ok', text: t('admin.saved') }); load(); }} />}
