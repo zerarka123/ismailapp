@@ -37,6 +37,8 @@ const TEXT: Record<string, [string, string, string]> = {
   plus_on: ['⭐ مرسى بلس مفعّل', '⭐ Marsa Plus est activé', '⭐ Marsa Plus is active'],
   plus_rejected: ['لم نجد دفعتك لمرسى بلس', 'Paiement Marsa Plus introuvable', 'Marsa Plus payment not found'],
   plus_new: ['💰 دفعة بلس جديدة: {amount} دج', '💰 Nouveau paiement Plus : {amount} DA', '💰 New Plus payment: {amount} DZD'],
+  plus_wait: ['⏳ دفعات بلس تنتظر تأكيدك: {n}', '⏳ Paiements Plus à confirmer : {n}', '⏳ Plus payments to confirm: {n}'],
+  plus_test: ['✅ إشعارات مرسى بلس تعمل', '✅ Les notifications Marsa Plus fonctionnent', '✅ Marsa Plus notifications work'],
   generic: ['إشعار جديد', 'Nouvelle notification', 'New notification'],
 };
 const BRANCHES: Record<string, [string, string]> = {
@@ -80,6 +82,8 @@ function render(type: string, p: Record<string, string>, lang: Lang) {
   if (type === 'plus_on') return { title: TEXT.plus_on[i], body: [`حتى ${p.until}`, `Jusqu’au ${p.until}`, `Until ${p.until}`][i] };
   if (type === 'plus_rejected') return { title: TEXT.plus_rejected[i], body: p.note || '' };
   if (type === 'plus_new') return { title: fill(TEXT.plus_new[i], { amount: p.amount || '' }), body: p.name || '' };
+  if (type === 'plus_wait') return { title: fill(TEXT.plus_wait[i], { n: p.n || '' }), body: '' };
+  if (type === 'plus_test') return { title: TEXT.plus_test[i], body: p.at || '' };
   return { title: TEXT.generic[i], body: p.title || '' };
 }
 
@@ -158,6 +162,10 @@ Deno.serve(async (req) => {
 
   // 2) the message in each language (rendered once per language, not once per user)
   const path = String(job.path || '/');
+  // Phones replace a notification that has the same tag, silently. Two payments open the same page, so each one gets its
+  // own tag: every payment rings. Other notifications keep the page as tag.
+  const money = ['plus_new', 'plus_wait', 'plus_test'].includes(job.type);
+  const tag = money ? `plus-${job.id}` : path;
   const msg = { ar: render(job.type, job.params || {}, 'ar'), fr: render(job.type, job.params || {}, 'fr'), en: render(job.type, job.params || {}, 'en') };
   let sent = 0;
   let failed = 0;
@@ -170,10 +178,10 @@ Deno.serve(async (req) => {
   const vapidPrivate = Deno.env.get('VAPID_PRIVATE_KEY');
   if (webTargets.length && vapidPublic && vapidPrivate) {
     webpush.setVapidDetails(Deno.env.get('VAPID_SUBJECT') || 'mailto:support@marsadz.app', vapidPublic, vapidPrivate);
-    const body = { ar: JSON.stringify({ ...msg.ar, path }), fr: JSON.stringify({ ...msg.fr, path }), en: JSON.stringify({ ...msg.en, path }) };
+    const body = { ar: JSON.stringify({ ...msg.ar, path, tag }), fr: JSON.stringify({ ...msg.fr, path, tag }), en: JSON.stringify({ ...msg.en, path, tag }) };
     await pool(webTargets, CONCURRENCY, async (s) => {
       try {
-        await webpush.sendNotification({ endpoint: s.token, keys: { p256dh: s.p256dh!, auth: s.auth! } }, body[asLang(s.lang)], { TTL: 86400, urgency: 'high' });
+        await webpush.sendNotification({ endpoint: s.token, keys: { p256dh: s.p256dh!, auth: s.auth! } }, body[asLang(s.lang)], { TTL: money ? 3 * 86400 : 86400, urgency: 'high' });
         sent++;
       } catch (e) {
         failed++;
@@ -198,7 +206,7 @@ Deno.serve(async (req) => {
             token: device,
             notification: msg[lang],
             data: { path, job: String(job.id) },
-            android: { priority: 'high', notification: { channel_id: 'marsa_default', tag: path } },
+            android: { priority: 'high', notification: { channel_id: 'marsa_default', tag } },
           },
         }),
       });

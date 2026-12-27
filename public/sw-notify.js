@@ -30,7 +30,7 @@ self.addEventListener('push', (event) => {
       body: d.body || '',
       icon: '/icon-192.png',
       badge: '/icon-192.png',
-      tag: d.path || 'marsa',
+      tag: d.tag || d.path || 'marsa',
       data: { path: d.path || '/' },
       // admin announcements may carry a picture (shown by Chrome / Android browsers, ignored elsewhere)
       ...(typeof d.image === 'string' && d.image.startsWith('https://') ? { image: d.image } : {}),
