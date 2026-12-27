@@ -30,6 +30,8 @@
 /guide/*
   Link: <https://app.marsadz.app/guide/:splat>; rel="canonical"
 
-# Files built by Vite carry a content hash in their name: the browser can keep them for a year without re-asking
+# Do NOT add a long max-age here: Cloudflare Pages answers a missing /assets file with index.html (status 200) and the same
+# headers, so a phone that asked during a deployment kept a broken page for a year. The service worker already keeps
+# these files on the phone, and an unchanged file costs only a short "304" answer.
 /assets/*
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: public, max-age=0, must-revalidate

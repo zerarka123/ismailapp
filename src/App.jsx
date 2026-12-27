@@ -14,6 +14,28 @@ import { trackOpen } from './lib/analytics';
 // Home and the listing page are in the first download; every other screen is fetched the first time it is opened
 // (smaller first load on slow networks). The service worker still precaches all of them for offline use.
 const RELOAD_KEY = 'marsa.chunk-reload';
+
+// A file asked for while a new version is being published can be answered with the home page (HTML) instead of the script,
+// and the phone may keep that wrong answer. Replace every wrong copy (browser cache and offline cache) with the real file.
+// The service worker itself is left alone: removing it would also remove the phone's notifications.
+async function repairFiles() {
+  const isHtml = (res) => (res.headers.get('content-type') || '').includes('text/html');
+  const main = document.querySelector('script[type="module"][src*="/assets/"]')?.src;
+  if (!main) return;
+  const code = await (await fetch(main, { cache: 'reload' })).text();
+  const files = [...new Set(code.match(/assets\/[\w-]+\.(?:js|css)/g) || [])];
+  const stores = 'caches' in window ? await Promise.all((await caches.keys()).map((k) => caches.open(k))) : [];
+  await Promise.all(
+    files.map(async (f) => {
+      for (const store of stores) {
+        const saved = await store.match(`/${f}`, { ignoreSearch: true });
+        if (saved && isHtml(saved)) await store.delete(`/${f}`, { ignoreSearch: true });
+      }
+      const res = await fetch(`/${f}`, { cache: 'reload' });
+      await res.arrayBuffer(); // read to the end so that the browser stores it
+    })
+  );
+}
 function page(load, pick = 'default') {
   return lazy(() =>
     load().then(
@@ -25,11 +47,13 @@ function page(load, pick = 'default') {
         }
         return { default: m[pick] };
       },
-      (err) => {
-        // A new version was published while this tab was open and the old file is gone: reload once to get it.
+      async (err) => {
+        // A new version was published while this tab was open and the old file is gone, or a wrong copy was kept:
+        // repair and reload, at most once a minute.
         try {
-          if (!sessionStorage.getItem(RELOAD_KEY)) {
-            sessionStorage.setItem(RELOAD_KEY, '1');
+          if (Date.now() - Number(sessionStorage.getItem(RELOAD_KEY) || 0) > 60000) {
+            sessionStorage.setItem(RELOAD_KEY, String(Date.now()));
+            await Promise.race([repairFiles().catch(() => {}), new Promise((done) => setTimeout(done, 20000))]);
             window.location.reload();
             return new Promise(() => {});
           }
