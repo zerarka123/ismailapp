@@ -6,7 +6,7 @@
 #   bash open-meteo.sh undo     go back to the public Open-Meteo address
 #
 # It starts one container ("open-meteo", ~100 MB of memory, 3 GB of disk, no public port), checks it, then tells the
-# edge functions to use it through docker-compose.override.yml. If the last check fails, everything goes back.
+# edge functions to use it through a small extra compose file. If the last check fails, everything goes back.
 set -euo pipefail
 PROJECT="${PROJECT:-$HOME/supabase-project}"
 IMAGE="${OM_IMAGE:-ghcr.io/open-meteo/open-meteo@sha256:580d1da37525a0878fc9a9e6188c75a96523f109d1834886ff7d94e6f56b5d54}"
@@ -20,18 +20,39 @@ cd "$PROJECT" || die "folder $PROJECT not found"
 FN=$(docker compose ps -q functions) || die "docker compose does not work here"
 [ -n "$FN" ] || die "the functions container is not running"
 
+# Supabase set up with several compose files (COMPOSE_FILE=a.yml:b.yml in .env): our small file is added at the end of
+# that list, because docker-compose.override.yml is ignored then.
+LISTED=
+if grep -q '^COMPOSE_FILE=' .env 2>/dev/null; then
+  [ "$(grep -c '^COMPOSE_FILE=' .env)" = 1 ] || die "COMPOSE_FILE is written more than once in .env"
+  grep -q '^COMPOSE_PATH_SEPARATOR=' .env && die "COMPOSE_PATH_SEPARATOR is set in .env: send this line to Claude"
+  LISTED=$(sed -nE "s/^COMPOSE_FILE=[\"']?([A-Za-z0-9_.:\/-]+)[\"']?[[:space:]]*\$/\1/p" .env)
+  [ -n "$LISTED" ] || die "the COMPOSE_FILE line of .env has an unexpected form: send this line to Claude"
+  OVR=docker-compose.open-meteo.yml
+fi
+set_list() { # new COMPOSE_FILE value; the rest of .env is not touched
+  cp -p .env .env.new
+  sed -E "s|^COMPOSE_FILE=.*|COMPOSE_FILE=$1|" .env > .env.new
+  cat .env.new > .env
+  rm -f .env.new
+}
 undo() {
-  if [ -f "$OVR" ] && head -1 "$OVR" | grep -qF "$MARK"; then rm -f "$OVR"; docker compose up -d --no-deps functions; fi
+  if [ -f "$OVR" ] && head -1 "$OVR" | grep -qF "$MARK"; then
+    case "$LISTED" in *":$OVR") LISTED=${LISTED%":$OVR"}; set_list "$LISTED" ;; esac
+    rm -f "$OVR"
+    docker compose up -d --no-deps functions
+  fi
 }
 if [ "${1:-}" = undo ]; then undo; docker rm -f open-meteo >/dev/null 2>&1 || true; say "DONE: back to the public address"; exit 0; fi
 
 # --- checks before touching anything
 if [ -f "$OVR" ] && ! head -1 "$OVR" | grep -qF "$MARK"; then die "$OVR already exists: send this line to Claude"; fi
-if grep -q '^COMPOSE_FILE=' .env 2>/dev/null; then die "COMPOSE_FILE is set in .env: send this line to Claude"; fi
 FILES=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project.config_files"}}' "$FN")
-for f in ${FILES//,/ }; do
-  case "$(basename "$f")" in docker-compose.yml|"$OVR") ;; *) die "started with other files ($FILES): send this line to Claude" ;; esac
-done
+# the running container must come from the same files as the ones used now, or restarting it could change its settings
+names() { tr ':,' '\n\n' | sed 's|.*/||' | grep -vxF "$OVR" | sort | tr '\n' ' '; }
+NOW=$(printf '%s\n' "${LISTED:-docker-compose.yml}" | names)
+WAS=$(printf '%s\n' "$FILES" | names)
+[ "$NOW" = "$WAS" ] || die "running with: $WAS / configured now: $NOW - send this line to Claude"
 FREE=$(df -Pm "$(docker info -f '{{.DockerRootDir}}')" 2>/dev/null | awk 'NR==2{print $4}' || true)
 [ -z "$FREE" ] || [ "$FREE" -ge 6000 ] || die "only $FREE MB free on the disk, 6000 needed"
 NET=$(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' "$FN" | awk '{print $1}')
@@ -71,6 +92,12 @@ curl -fsSL "$SEA_JS" -o /tmp/sea.js.new
 grep -q OPEN_METEO_URL /tmp/sea.js.new || die "the downloaded sea.js is not the right one"
 cp /tmp/sea.js.new volumes/functions/_shared/sea.js
 printf '%s\nservices:\n  functions:\n    environment:\n      OPEN_METEO_URL: http://open-meteo:8080\n' "$MARK" > "$OVR"
+if [ -n "$LISTED" ]; then
+  case "$LISTED" in
+    *":$OVR") ;;
+    *) cp -p .env .env.before-open-meteo; LISTED="$LISTED:$OVR"; set_list "$LISTED" ;;
+  esac
+fi
 docker compose up -d --no-deps --force-recreate functions
 
 say "4/4 final check through Marsa"
