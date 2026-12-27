@@ -40,20 +40,20 @@ export default function ImagePicker({ images, setImages, max }) {
       <div className="thumbs">
         {images.map((im, n) => (
           <div key={im.id} className="thumb" style={{ backgroundImage: cssUrl(im.url) }}>
-            {n === 0 ? <span className="cover-badge">{t('img.cover')}</span> : <button type="button" className="thumb-act" onClick={() => makeCover(im.id)}>{t('img.make_cover')}</button>}
+            {max === 1 ? null : n === 0 ? <span className="cover-badge">{t('img.cover')}</span> : <button type="button" className="thumb-act" onClick={() => makeCover(im.id)}>{t('img.make_cover')}</button>}
             <button type="button" className="thumb-x" onClick={() => remove(im.id)} aria-label={t('img.remove')}><Icon name="x" size={14} /></button>
           </div>
         ))}
         {images.length < max && (
           <button type="button" className="thumb add" onClick={() => input.current.click()} disabled={busy}>
             <Icon name="camera" size={26} />
-            <small>{busy ? t('common.wait') : t('img.add')}</small>
+            <small>{busy ? t('common.wait') : t(max === 1 ? 'img.add_one' : 'img.add')}</small>
           </button>
         )}
       </div>
-      <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={onPick} />
+      <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" multiple={max > 1} hidden onChange={onPick} />
       {err && <p className="msg err">{err}</p>}
-      <p className="muted small">{t('img.count', { n: images.length, max })}</p>
+      {max > 1 && <p className="muted small">{t('img.count', { n: images.length, max })}</p>}
     </div>
   );
 }
