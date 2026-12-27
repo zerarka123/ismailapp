@@ -206,6 +206,7 @@ export const MESSAGES = {
   'img.make_cover': ['غلاف', 'Couverture', 'Set cover'],
   'img.remove': ['حذف الصورة', 'Supprimer la photo', 'Remove photo'],
   'img.add': ['إضافة صور', 'Ajouter des photos', 'Add photos'],
+  'img.add_one': ['إضافة صورة', 'Ajouter une photo', 'Add a photo'],
   'img.count': ['{n} / {max} صور. الصورة الأولى هي الغلاف.', '{n} / {max} photos. La première photo sert de couverture.', '{n} / {max} photos. The first photo is the cover.'],
 
   // jobs
@@ -936,7 +937,7 @@ export const MESSAGES = {
   'plus.name': ['مرسى بلس', 'Marsa Plus', 'Marsa Plus'],
   'plus.banner': ['7 أيام، كل ساعة، وكل تفاصيل البحر', '7 jours, heure par heure, tous les détails', '7 days, hour by hour, every detail'],
   'plus.hero': ['اعرف حالة البحر قبل ما تخرج', 'Connaître la mer avant de sortir', 'Know the sea before you go out'],
-  'plus.hero_sub': ['توقعات دقيقة لموقعك من أكبر مراكز الأرصاد في العالم.', 'Des prévisions précises des plus grands centres météo du monde.', 'Accurate forecasts from the world’s leading weather centres.'],
+  'plus.hero_sub': ['توقعات لأقرب مرسى ليك من أكبر مراكز الأرصاد في العالم.', 'Des prévisions précises des plus grands centres météo du monde.', 'Accurate forecasts from the world’s leading weather centres.'],
   'plus.f1': ['ساعة بساعة', 'Heure par heure', 'Hour by hour'],
   'plus.f1d': ['الموج والسويل والرياح والهبّات لكل ساعة', 'Vagues, houle, vent et rafales pour chaque heure', 'Waves, swell, wind and gusts for every hour'],
   'plus.f2': ['7 أيام قدّام', '7 jours à l’avance', '7 days ahead'],

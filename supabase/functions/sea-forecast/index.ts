@@ -18,7 +18,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { portById, nearestPort, inSeaBox, cellOf, openMeteoHours, buildDays, FORECAST_DAYS } from '../_shared/sea.js';
 
-const CACHE_HOURS = 3;
+const CACHE_HOURS = 3; // one day more than shown is fetched, so a forecast saved before midnight still has 7 days after it
 
 const CORS = {
   'access-control-allow-origin': '*',
@@ -52,7 +52,7 @@ async function forecast(port: { id: number; lat: number; lon: number }) {
 
   if (age(fetchedAt) > CACHE_HOURS * 3600e3) {
     try {
-      [hours] = await openMeteoHours([port], FORECAST_DAYS);
+      [hours] = await openMeteoHours([port], FORECAST_DAYS + 1);
       fetchedAt = new Date().toISOString();
       await admin.from('sea_cache').upsert({ port_id: port.id, hours, fetched_at: fetchedAt, tides, tides_at: null });
     } catch (e) {
@@ -70,7 +70,7 @@ async function cellForecast(cell: { id: string; lat: number; lon: number }) {
   const fresh = row?.fetched_at && Date.now() - new Date(row.fetched_at).getTime() < CACHE_HOURS * 3600e3;
   if (fresh) return { hours: row.hours, fetchedAt: row.fetched_at, stale: false };
   try {
-    const [hours] = await openMeteoHours([cell], FORECAST_DAYS);
+    const [hours] = await openMeteoHours([cell], FORECAST_DAYS + 1);
     if (!hours.some((h: { wave: number | null }) => h.wave != null)) return { land: true };
     const fetchedAt = new Date().toISOString();
     await admin.from('sea_cell_cache').upsert({ cell: cell.id, hours, fetched_at: fetchedAt });

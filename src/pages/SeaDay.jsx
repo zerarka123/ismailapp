@@ -5,7 +5,7 @@ import { useI18n } from '../i18n/index.jsx';
 import { trackScreen } from '../lib/analytics';
 import Icon from '../components/Icon.jsx';
 import { goBack } from '../lib/goBack';
-import { useSeaForecast, useSeaPort, dirKey } from '../lib/sea';
+import { useSeaForecast, useSeaPort, dirKey, nowStamp } from '../lib/sea';
 import { isGo } from '../../supabase/functions/_shared/sea.js';
 import { portName, num, dayLabel } from './Sea.jsx';
 
@@ -50,9 +50,11 @@ export default function SeaDay() {
   const days = data?.days || [];
   const i = days.findIndex((d) => d.date === date);
   const day = days[i];
-  const rows = day?.hours?.filter((h) => Number(h.t.slice(11, 13)) % 3 === 0) || [];
-  const peak = Math.max(2.5, ...rows.map((h) => h.wave ?? 0));
-  const advice = day && !day.locked ? dayAdvice(day.hours) : null;
+  const hours = day?.hours || []; // the table: every hour
+  const bars = hours.filter((h) => Number(h.t.slice(11, 13)) % 3 === 0); // the chart: every 3 hours
+  const peak = Math.max(2.5, ...bars.map((h) => h.wave ?? 0));
+  // today: only the hours still to come, a calm window that is over helps nobody
+  const advice = day && !day.locked ? dayAdvice(hours.filter((h) => h.t.slice(0, 13) >= nowStamp().slice(0, 13))) : null;
   const dir = (deg) => (dirKey(deg) ? t(`sea.dir_${dirKey(deg)}`) : '');
 
   return (
@@ -73,7 +75,7 @@ export default function SeaDay() {
         <div className="needlogin">
           <span className={`sea-pill ${day.level}`}>{t(`sea.${day.level}`)}</span>
           <p>{t('sea.day_locked')}</p>
-          <Link className="btn alt" to="/plus">{t('plus.name')} · {t('plus.soon')}</Link>
+          <Link className="btn alt" to="/plus">{t('plus.name')}</Link>
         </div>
       )}
 
@@ -87,7 +89,7 @@ export default function SeaDay() {
           <section className="box">
             <div className="sea-row-head"><b>{t('sea.wave_chart')}</b><span className="muted small">{t('sea.every3h')}</span></div>
             <div className="sea-chart" dir="ltr">
-              {rows.map((h) => (
+              {bars.map((h) => (
                 <div key={h.t} className="sea-chart-col">
                   <span>{num(h.wave, 1)}</span>
                   <i className={h.level} style={{ height: `${Math.round(((h.wave ?? 0) / peak) * 110)}px` }} />
@@ -102,7 +104,7 @@ export default function SeaDay() {
               <span>{t('sea.col_hour')}</span><span>{t('sea.wave')}</span><span>{t('sea.col_swell')}</span>
               <span>{t('sea.col_period')}</span><span>{t('sea.wind')}</span><span>{t('sea.col_gust')}</span>
             </div>
-            {rows.map((h) => (
+            {hours.map((h) => (
               <div key={h.t} className="sea-trow">
                 <b>{hhmm(h.t)}</b>
                 <b className={`lv-${h.level}`}>{num(h.wave, 1)}</b>
@@ -117,18 +119,14 @@ export default function SeaDay() {
 
           <div className="sea-tiles">
             <section className="sea-tile">
-              <span className="sea-tile-h"><Icon name="wave" size={16} />{t('sea.tides')}</span>
-              {day.tides?.length ? (
-                day.tides.map((x) => <span key={x.t} className="small">{t(x.type === 'high' ? 'sea.tide_high' : 'sea.tide_low', { t: hhmm(x.t), h: num(x.height, 1) })}</span>)
-              ) : (
-                <span className="muted small">{t('sea.no_tides')}</span>
-              )}
+              <span className="sea-tile-h"><Icon name="drop" size={16} />{t('sea.water')}</span>
+              <b><bdi dir="ltr">{num(day.water)}°</bdi></b>
+              <span className="muted small">{t('sea.air')} <bdi dir="ltr">{num(day.tMin)}° / {num(day.tMax)}°</bdi></span>
             </section>
             <section className="sea-tile">
               <span className="sea-tile-h"><Icon name="sun" size={16} />{t('sea.sun')}</span>
               <span className="small">{t('sea.sunrise', { t: day.sunrise ?? '–' })}</span>
               <span className="small">{t('sea.sunset', { t: day.sunset ?? '–' })}</span>
-              <span className="small">{t('sea.water_t', { n: num(day.water) })}</span>
             </section>
           </div>
 

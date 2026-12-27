@@ -22,7 +22,7 @@ Deno.serve(async (req) => {
   });
   if (stale.length) {
     try {
-      const fresh = await openMeteoHours(stale, FORECAST_DAYS);
+      const fresh = await openMeteoHours(stale, FORECAST_DAYS + 1) /* same as sea-forecast: they share the cache */;
       const fetchedAt = new Date().toISOString();
       for (let i = 0; i < stale.length; i++) {
         cached.set(stale[i].id, { port_id: stale[i].id, hours: fresh[i], fetched_at: fetchedAt });
