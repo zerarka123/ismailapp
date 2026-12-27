@@ -1,6 +1,7 @@
 # Sea danger alerts — cron on the server
 
-Run once on the VPS after migration 029 and `docker compose restart functions`:
+Run `bash scripts/server/marsa-cron.sh` on the VPS (it saves the crontab first). Do not paste the line below by hand:
+if the `;` is lost in the copy, `crontab -` receives nothing and empties the crontab. For reference:
 
 ```
 cd ~/supabase-project
