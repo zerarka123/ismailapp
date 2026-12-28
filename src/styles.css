@@ -75,6 +75,10 @@ textarea.input { height: 110px; padding: 12px 16px; resize: vertical; }
 .needlogin .btn { width: auto; padding: 0 28px; }
 .box { background: #fff; border-radius: 20px; padding: 14px; margin-top: 12px; }
 .notify-prompt { border: 1.5px solid var(--line); }
+.plus-prompt { background: var(--sand); color: var(--sand-ink); border-color: transparent; }
+.plus-prompt .muted { color: inherit; }
+.plus-prompt .pp-price { margin: 6px 0 0; font-weight: 800; }
+.plus-prompt a.btn { text-decoration: none; }
 .np-head { display: flex; gap: 12px; align-items: flex-start; }
 .np-head p { margin: 4px 0 0; }
 .np-icon { flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--bg); color: var(--primary); display: grid; place-items: center; }

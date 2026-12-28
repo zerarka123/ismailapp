@@ -11,7 +11,7 @@ import Icon from '../components/Icon.jsx';
 import ListingCard from '../components/ListingCard.jsx';
 import ListingFeed from '../components/ListingFeed.jsx';
 import LanguageSwitcher from '../components/LanguageSwitcher.jsx';
-import NotifyPrompt from '../components/NotifyPrompt.jsx';
+import HomePrompt from '../components/HomePrompt.jsx';
 import { listAnnouncements, readIds } from '../lib/announcements';
 import { getBoatTypes } from '../lib/refData';
 import SponsorsStrip from '../components/SponsorsStrip.jsx';
@@ -118,7 +118,7 @@ export default function Home() {
     <>
       <Link to="/search" className="searchbox"><Icon name="search" color="#51708A" />{t('home.search_hint')}</Link>
 
-      <NotifyPrompt />
+      <HomePrompt />
 
       <NewsStrip />
 
