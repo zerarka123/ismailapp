@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase, SUPABASE_URL } from '../supabase';
+import { CACHE_PREFIX } from './sea';
 import { cellOf, inSeaBox } from '../../supabase/functions/_shared/sea.js';
 
 export { inSeaBox };
@@ -11,7 +12,6 @@ export { inSeaBox };
 // Saved spots stay on the phone (localStorage); they are never sent to the server as such.
 
 const COAST_KEY = 'marsa.coast1';
-const GRID_KEY = 'marsa.seagrid1';
 const SPOTS_KEY = 'marsa.spots1';
 const GRID_MS = 60 * 60 * 1000;
 
@@ -50,24 +50,28 @@ export function useCoast() {
   return coast;
 }
 
-export function useSeaGrid() {
-  const [grid, setGrid] = useState(() => readJson(GRID_KEY)?.data || null);
+// 48 hours for everyone, all the days with Marsa Plus: kept per account, under the prefix that clearSeaCache()
+// empties when Plus starts or ends.
+export function useSeaGrid(userId) {
+  const key = `${CACHE_PREFIX}grid.${userId || 'anon'}`;
+  const [grid, setGrid] = useState(() => readJson(key)?.data || null);
   useEffect(() => {
-    const cached = readJson(GRID_KEY);
+    const cached = readJson(key);
+    if (cached?.data) setGrid(cached.data);
     if (cached && Date.now() - cached.t < GRID_MS) return;
     let off = false;
     supabase.functions
       .invoke('sea-grid', { body: {} })
       .then(({ data }) => {
         if (off || !data?.points) return;
-        if (data.points.length) writeJson(GRID_KEY, { t: Date.now(), data });
+        if (data.points.length) writeJson(key, { t: Date.now(), data });
         setGrid(data);
       })
       .catch(() => {});
     return () => {
       off = true;
     };
-  }, []);
+  }, [key]);
   return grid;
 }
 

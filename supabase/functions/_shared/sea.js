@@ -45,10 +45,37 @@ export function gridPoints() {
   }
   return out;
 }
+// Map layers: a step every 3 hours for the first FREE_MAP_HOURS, then every 6 hours (Marsa Plus only).
+// all = openMeteoHours(grid); a point without data at a step gets nulls, never zeros.
+export const FREE_MAP_HOURS = 48;
+export function buildGrid(grid, all, now = Date.now()) {
+  const from = localStamp(new Date(now).toISOString()).slice(0, 13);
+  const sea = grid
+    .map((p, k) => ({ p, at: new Map(all[k].filter((h) => h.t.slice(0, 13) >= from).map((h) => [h.t, h])) }))
+    .filter((x) => [...x.at.values()].slice(0, FREE_MAP_HOURS).some((h) => h.wave != null)); // the others are on land
+  const times = [...new Set(sea.flatMap((x) => [...x.at.keys()]))].sort().filter((_, i) => i % (i < FREE_MAP_HOURS ? 3 : 6) === 0);
+  // a step known for less than half of the points is not worth showing
+  const steps = times.filter((t) => sea.filter((x) => x.at.has(t)).length * 2 >= sea.length);
+  const points = sea.map(({ p, at }) => ({ lat: p.lat, lon: p.lon, v: steps.map((t) => {
+    const h = at.get(t) || {};
+    return [h.wind, h.windDir, h.wave, h.cur, h.curDir, h.rain, h.pressure, h.temp].map((x) => x ?? null);
+  }) }));
+  return { steps, points };
+}
+// what everyone gets: the first FREE_MAP_HOURS
+export function freeGrid({ steps, points }) {
+  const end = steps.length ? Date.parse(`${steps[0].slice(0, 16)}:00Z`) + FREE_MAP_HOURS * 3600e3 : 0;
+  const n = steps.filter((t) => Date.parse(`${t.slice(0, 16)}:00Z`) < end).length;
+  return { steps: steps.slice(0, n), points: points.map((p) => ({ ...p, v: p.v.slice(0, n) })) };
+}
 export const portById = (id) => PORTS.find((p) => p.id === Number(id)) || null;
 
 // Days shown, and how many of them are open without Marsa Plus (today + tomorrow).
-export const FORECAST_DAYS = 7;
+export const FORECAST_DAYS = 15;
+// Up to NEAR_DAYS the best mix of models is used. After that the wave models of that mix stop (day 9-10), so the
+// rest comes from two long-range models, NOAA GFS Wave (waves, swell) and ECMWF (wind, gusts), less precise: the
+// app says so. Not GFS for the wind: its gusts come out below its own wind more than half of the time.
+export const NEAR_DAYS = 8;
 export const FREE_DAYS = 2;
 // Algeria is UTC+1 all year (no summer time).
 const TZ_OFFSET_MS = 60 * 60 * 1000;
@@ -189,7 +216,7 @@ export function shapeOpenMeteo(marine, weather) {
 // The free api.open-meteo.com is for non-commercial use. Once Marsa Plus is sold, set ONE of these on the server:
 //   OPEN_METEO_URL      our own Open-Meteo server (scripts/server/open-meteo.sh), e.g. http://open-meteo:8080
 //   OPEN_METEO_API_KEY  a paid Open-Meteo plan
-async function omGet(base, points, vars, days, extra = {}) {
+async function omGet(base, points, vars, range, extra = {}, timeout = 0) {
   const own = globalThis.Deno?.env.get('OPEN_METEO_URL');
   const key = globalThis.Deno?.env.get('OPEN_METEO_API_KEY');
   if (own) base = own.replace(/\/+$/, '') + new URL(base).pathname;
@@ -201,27 +228,66 @@ async function omGet(base, points, vars, days, extra = {}) {
     latitude: points.map((p) => p.lat).join(','),
     longitude: points.map((p) => p.lon).join(','),
     hourly: vars.join(','),
-    forecast_days: String(days),
+    ...range,
     timezone: 'Africa/Algiers',
     ...extra,
   });
-  const res = await fetch(`${base}?${q}`, { signal: AbortSignal.timeout(own ? 50000 : 25000) });
+  const res = await fetch(`${base}?${q}`, { signal: AbortSignal.timeout(timeout || (own ? 50000 : 25000)) });
   if (!res.ok) throw new Error(`openmeteo ${res.status} ${(await res.text()).slice(0, 200)}`);
   return asList(await res.json());
 }
 
 // points [{lat, lon}] -> one array of hours per point, in the same order. Throws if Open-Meteo fails.
-export async function openMeteoHours(points, days = FORECAST_DAYS) {
+// The days after NEAR_DAYS are asked for once the near ones are here, within what is left of BUDGET_MS (the edge
+// function is stopped at 60 s). If they fail or are slow, the near days are returned alone (see keepFar).
+const BUDGET_MS = 55000;
+export async function openMeteoHours(points, days = FORECAST_DAYS, { farTimeout = 12000, now = Date.now() } = {}) {
+  const started = Date.now();
+  const near = { forecast_days: String(Math.min(days, NEAR_DAYS)) };
+  const far = { start_date: localToday(now + NEAR_DAYS * 86400000), end_date: localToday(now + (days - 1) * 86400000) };
+  const chunks = [];
+  for (let i = 0; i < points.length; i += OM_BATCH) chunks.push(points.slice(i, i + OM_BATCH));
   const out = [];
-  for (let i = 0; i < points.length; i += OM_BATCH) {
-    const chunk = points.slice(i, i + OM_BATCH);
+  for (const chunk of chunks) {
     const [marine, weather] = await Promise.all([
-      omGet(OM_MARINE, chunk, OM_MARINE_VARS, days),
-      omGet(OM_WEATHER, chunk, OM_WEATHER_VARS, days, { cell_selection: 'sea' }),
+      omGet(OM_MARINE, chunk, OM_MARINE_VARS, near),
+      omGet(OM_WEATHER, chunk, OM_WEATHER_VARS, near, { cell_selection: 'sea' }),
     ]);
     chunk.forEach((_, j) => out.push(shapeOpenMeteo(marine[j], weather[j])));
   }
+  if (days <= NEAR_DAYS) return out;
+  try {
+    let k = 0;
+    for (const chunk of chunks) {
+      const ms = Math.min(farTimeout, BUDGET_MS - (Date.now() - started));
+      if (ms < 1000) break;
+      const [marine, weather] = await Promise.all([
+        omGet(OM_MARINE, chunk, OM_MARINE_VARS.slice(0, 6), far, { models: 'ncep_gfswave016' }, ms),
+        omGet(OM_WEATHER, chunk, OM_WEATHER_VARS, far, { models: 'ecmwf_ifs025', cell_selection: 'sea' }, ms),
+      ]);
+      chunk.forEach((_, j) => out[k++].push(...farHours(shapeOpenMeteo(marine[j], weather[j]))));
+    }
+  } catch (e) {
+    console.error('openmeteo far days', String(e).slice(0, 200));
+  }
   return out;
+}
+
+// Long-range hours: they stop at the first hour without wave or wind, so a missing value never looks like a calm
+// sea. A gust below the wind is wrong and shown as unknown.
+export function farHours(hours) {
+  const end = hours.findIndex((h) => h.wave == null || h.wind == null);
+  return (end < 0 ? hours : hours.slice(0, end)).map((h) => {
+    const gust = h.gust != null && h.gust >= h.wind ? h.gust : null;
+    return { ...h, gust, level: seaLevel(h.wave, h.wind, gust) };
+  });
+}
+
+// When only the near days could be refreshed, keep the far days of the previous answer behind them.
+export function keepFar(hours, old) {
+  const last = hours[hours.length - 1]?.t;
+  if (!last || !Array.isArray(old)) return hours;
+  return hours.concat(old.filter((h) => h.t > last));
 }
 
 // Stormglass tide extremes -> [{ t, type: 'high'|'low', height }]
@@ -257,7 +323,8 @@ export function buildDays(hours, tides, port, { plus = false, today = localToday
     if (!byDay.has(day)) byDay.set(day, []);
     byDay.get(day).push(h);
   }
-  const dates = [...byDay.keys()].sort().slice(0, FORECAST_DAYS);
+  // a far day the model covers for less than 12 hours is not a day
+  const dates = [...byDay.keys()].sort().slice(0, FORECAST_DAYS).filter((d, i) => i < NEAR_DAYS || byDay.get(d).length >= 12);
   return dates.map((date, i) => {
     const hs = byDay.get(date);
     const level = hs.reduce((lv, h) => worse(lv, h.level), 'calm');

@@ -9,16 +9,16 @@
 // 2) Weather + waves come from Open-Meteo (free, non-commercial, CC BY 4.0) and are cached in public.sea_cache for
 //    CACHE_HOURS. Tides are not provided by Open-Meteo: the app shows "no data" for them.
 //    If Open-Meteo fails, the last cached answer is served with stale: true.
-// 3) Marsa Plus (public.plus_subscriptions) opens all 7 days; without it, today and tomorrow are open and the
+// 3) Marsa Plus (public.plus_subscriptions) opens all the days (FORECAST_DAYS); without it, today and tomorrow are open and the
 //    other days keep only their sea level (danger warnings are never hidden).
 //
 // No secret is needed.
 // Deploy:   supabase functions deploy sea-forecast --no-verify-jwt
 //           (visitors without an account get the free days; the session, when sent, is verified below)
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
-import { portById, nearestPort, inSeaBox, cellOf, openMeteoHours, buildDays, FORECAST_DAYS } from '../_shared/sea.js';
+import { portById, nearestPort, inSeaBox, cellOf, openMeteoHours, buildDays, keepFar, FORECAST_DAYS } from '../_shared/sea.js';
 
-const CACHE_HOURS = 3; // one day more than shown is fetched, so a forecast saved before midnight still has 7 days after it
+const CACHE_HOURS = 3; // one day more than shown is fetched, so a forecast saved before midnight still has all its days after it
 
 const CORS = {
   'access-control-allow-origin': '*',
@@ -52,7 +52,8 @@ async function forecast(port: { id: number; lat: number; lon: number }) {
 
   if (age(fetchedAt) > CACHE_HOURS * 3600e3) {
     try {
-      [hours] = await openMeteoHours([port], FORECAST_DAYS + 1);
+      const [fresh] = await openMeteoHours([port], FORECAST_DAYS + 1);
+      hours = keepFar(fresh, hours);
       fetchedAt = new Date().toISOString();
       await admin.from('sea_cache').upsert({ port_id: port.id, hours, fetched_at: fetchedAt, tides, tides_at: null });
     } catch (e) {
@@ -70,7 +71,8 @@ async function cellForecast(cell: { id: string; lat: number; lon: number }) {
   const fresh = row?.fetched_at && Date.now() - new Date(row.fetched_at).getTime() < CACHE_HOURS * 3600e3;
   if (fresh) return { hours: row.hours, fetchedAt: row.fetched_at, stale: false };
   try {
-    const [hours] = await openMeteoHours([cell], FORECAST_DAYS + 1);
+    const [fresh] = await openMeteoHours([cell], FORECAST_DAYS + 1);
+    const hours = keepFar(fresh, row?.hours);
     if (!hours.some((h: { wave: number | null }) => h.wave != null)) return { land: true };
     const fetchedAt = new Date().toISOString();
     await admin.from('sea_cell_cache').upsert({ cell: cell.id, hours, fetched_at: fetchedAt });

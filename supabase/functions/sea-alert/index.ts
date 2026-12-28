@@ -4,7 +4,7 @@
 // tomorrow has a "danger" sea level, public.marsa_sea_alert() notifies the people of that wilaya, once per port and day.
 // Deploy: supabase functions deploy sea-alert --no-verify-jwt
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
-import { PORTS, openMeteoHours, dangerDays, FORECAST_DAYS } from '../_shared/sea.js';
+import { PORTS, openMeteoHours, dangerDays, keepFar, FORECAST_DAYS } from '../_shared/sea.js';
 
 const CACHE_HOURS = 3;
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
@@ -22,11 +22,12 @@ Deno.serve(async (req) => {
   });
   if (stale.length) {
     try {
-      const fresh = await openMeteoHours(stale, FORECAST_DAYS + 1) /* same as sea-forecast: they share the cache */;
+      const fresh = await openMeteoHours(stale, FORECAST_DAYS + 1, { farTimeout: 30000 }); // same days as sea-forecast: they share the cache
       const fetchedAt = new Date().toISOString();
       for (let i = 0; i < stale.length; i++) {
-        cached.set(stale[i].id, { port_id: stale[i].id, hours: fresh[i], fetched_at: fetchedAt });
-        await admin.from('sea_cache').upsert({ port_id: stale[i].id, hours: fresh[i], fetched_at: fetchedAt });
+        const hours = keepFar(fresh[i], cached.get(stale[i].id)?.hours);
+        cached.set(stale[i].id, { port_id: stale[i].id, hours, fetched_at: fetchedAt });
+        await admin.from('sea_cache').upsert({ port_id: stale[i].id, hours, fetched_at: fetchedAt });
       }
     } catch (e) {
       console.error('sea-alert open-meteo', String(e)); // keep going with what is cached
