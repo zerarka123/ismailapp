@@ -719,3 +719,7 @@ input[type='date'].input::-webkit-date-and-time-value { text-align: start; }
 .seamap-key-row { display: flex; gap: 6px; height: 96px; }
 .seamap-key-bar { width: 12px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.35); background-color: #0b2a47; }
 .seamap-key-ticks { display: flex; flex-direction: column; justify-content: space-between; font-weight: 600; line-height: 1; text-align: start; min-width: 24px; }
+.pixel-ask { display: flex; flex-direction: column; gap: 8px; }
+.pixel-ask p { margin: 0; }
+.pixel-ask-btns { display: flex; gap: 10px; }
+.pixel-ask-btns .mini { flex: 1; min-height: 44px; }

@@ -1,8 +1,8 @@
 import { SUPPORT_EMAIL } from './config.js';
 
 // Draft texts written for Marsa's real behaviour. Have a lawyer review them before publishing.
-export const LEGAL_UPDATED = 'نوفمبر 2026';
-export const LEGAL_UPDATED_I18N = { ar: LEGAL_UPDATED, fr: 'novembre 2026', en: 'November 2026' };
+export const LEGAL_UPDATED = 'ديسمبر 2026';
+export const LEGAL_UPDATED_I18N = { ar: LEGAL_UPDATED, fr: 'décembre 2026', en: 'December 2026' };
 
 export const LEGAL = {
   privacy: {
@@ -25,7 +25,7 @@ export const LEGAL = {
         'بيانات تقنية: عنوان IP وسجلات تقنية لدى مزوّدي الخدمة، لأغراض الأمان وحل الأعطال.',
       ]],
       ['ما لا نفعله', [
-        'لا نستعمل أدوات تحليلات أو شبكات إعلانية من أطراف ثالثة، ولا نجمع معرّف الإعلانات. قد تعرض مرسى إعلانات ممولة خاصة بها ونحسب عدد مرات ظهورها والضغط عليها.',
+        'لا نستعمل أدوات تحليلات أو شبكات إعلانية من أطراف ثالثة، ولا نجمع معرّف الإعلانات، باستثناء واحد: في صفحة «مرسى بلس» على الويب فقط، وبعد موافقتك، نستعمل Meta Pixel (شركة Meta) لمعرفة أن الصفحة فُتحت وأن طلب اشتراك أُرسل، مع خطته ومبلغه، قصد قياس إعلاناتنا وعرضها. تتلقى Meta حينها أيضًا بيانات تقنية مثل عنوان IP ونوع المتصفح وملفات تعريف الارتباط. لا نرسل اسمك أو رقمك أو رقم العملية أو الوصل، ولا يعمل ذلك في تطبيق Android. للتراجع امسح بيانات الموقع من المتصفح. قد تعرض مرسى إعلانات ممولة خاصة بها ونحسب عدد مرات ظهورها والضغط عليها.',
         'لا نصل إلى جهات اتصالك أو رسائلك أو مكتبة صورك. نرفع فقط الصور التي تختارها بنفسك.',
         'لا نبيع بياناتك.',
       ]],
@@ -127,7 +127,7 @@ const LEGAL_FR = {
         'Données techniques : adresse IP et journaux techniques chez nos prestataires, à des fins de sécurité et de résolution de pannes.',
       ]],
       ['Ce que nous ne faisons pas', [
-        'Nous n’utilisons aucun outil d’analyse ni régie publicitaire tiers et ne collectons pas l’identifiant publicitaire. Marsa peut afficher ses propres annonces sponsorisées et compter leurs affichages et clics.',
+        'Nous n’utilisons aucun outil d’analyse ni régie publicitaire tiers et ne collectons pas l’identifiant publicitaire, à une exception près : sur la page « Marsa Plus » du web uniquement, et après votre accord, nous utilisons le Meta Pixel (société Meta) pour savoir que la page a été ouverte et qu’une demande d’abonnement a été envoyée, avec sa formule et son montant, afin de mesurer et diffuser nos publicités. Meta reçoit alors aussi des données techniques comme l’adresse IP, le type de navigateur et des cookies. Votre nom, votre numéro, le numéro d’opération et le reçu ne sont pas envoyés, et rien de cela ne fonctionne dans l’application Android. Pour revenir sur votre accord, effacez les données du site dans le navigateur. Marsa peut afficher ses propres annonces sponsorisées et compter leurs affichages et clics.',
         'Nous n’accédons ni à vos contacts, ni à vos messages, ni à votre galerie. Seules les photos que vous choisissez sont envoyées.',
         'Nous ne vendons pas vos données.',
       ]],
@@ -226,7 +226,7 @@ const LEGAL_EN = {
         'Technical data: IP address and technical logs kept by our service providers, for security and troubleshooting.',
       ]],
       ['What we do not do', [
-        'We use no third-party analytics tools or ad networks and do not collect the advertising ID. Marsa may show its own sponsored content and count its views and clicks.',
+        'We use no third-party analytics tools or ad networks and do not collect the advertising ID, with one exception: on the “Marsa Plus” web page only, and after you agree, we use the Meta Pixel (Meta) to know that the page was opened and that a subscription request was sent, with its plan and amount, to measure and deliver our ads. Meta then also receives technical data such as your IP address, browser type and cookies. Your name, number, operation number and receipt are not sent, and none of this runs in the Android app. To withdraw your agreement, clear the site data in your browser. Marsa may show its own sponsored content and count its views and clicks.',
         'We do not access your contacts, messages or photo library. We only upload the photos you pick yourself.',
         'We do not sell your data.',
       ]],

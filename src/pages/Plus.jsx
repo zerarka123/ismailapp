@@ -8,6 +8,8 @@ import ImagePicker from '../components/ImagePicker.jsx';
 import NeedLogin from '../components/NeedLogin.jsx';
 import { errorText } from '../errors';
 import { goBack } from '../lib/goBack';
+import PixelConsent from '../components/PixelConsent.jsx';
+import { pixelChoice, trackPixel, usePlusPageView } from '../lib/pixel';
 import { CAN_SELL, RECEIPTS, useMyPlus, usePlusOffer } from '../lib/plus';
 
 // "مرسى بلس": what the subscription opens, and how to pay for it (migration 032).
@@ -16,13 +18,14 @@ import { CAN_SELL, RECEIPTS, useMyPlus, usePlusOffer } from '../lib/plus';
 const FEATURES = ['f1', 'f2', 'f3', 'f4'];
 const showRip = (rip) => rip.replace(/(\d{8})(\d{10})(\d{2})/, '$1 $2 $3');
 
-function CopyRow({ label, value, shown = value }) {
+function CopyRow({ label, value, shown = value, onCopy }) {
   const { t } = useI18n();
   const [ok, setOk] = useState(false);
   async function copy() {
     try {
       await navigator.clipboard.writeText(value);
       setOk(true);
+      onCopy?.();
       setTimeout(() => setOk(false), 2000);
     } catch {
       /* clipboard blocked: the number can still be selected by hand */
@@ -60,6 +63,8 @@ function Pay({ offer, user, apply }) {
       setBusy(false);
       return setErr(errorText(res.error));
     }
+    // The receipt is in: the admin still has to confirm it, so this counts requests, not money received
+    trackPixel('Subscribe', { content_name: 'marsa_plus', content_category: plan, value: offer[plan], currency: 'DZD' });
     apply(res.data);
     window.scrollTo(0, 0);
   }
@@ -78,7 +83,7 @@ function Pay({ offer, user, apply }) {
 
       <form onSubmit={send} noValidate>
         <p className="plus-step"><b>1.</b> {t('plus.step1', { amount: `${offer[plan]} ${t('price.currency')}` })}</p>
-        <CopyRow label="RIP" value={offer.rip} shown={showRip(offer.rip)} />
+        <CopyRow label="RIP" value={offer.rip} shown={showRip(offer.rip)} onCopy={() => trackPixel('InitiateCheckout', { content_name: 'marsa_plus', content_category: plan, value: offer[plan], currency: 'DZD' })} />
         <CopyRow label={t('plus.holder')} value={offer.holder} />
         <p className="plus-step"><b>2.</b> {t('plus.step2')}</p>
         <div className="field">
@@ -103,6 +108,8 @@ export default function Plus() {
   const nav = useNavigate();
   const plus = useMyPlus(user?.id);
   const offer = usePlusOffer(user?.id);
+  const [choice, setChoice] = useState(pixelChoice);
+  usePlusPageView(choice);
   const pay = plus.payment;
   const pending = pay?.status === 'pending';
 
@@ -141,6 +148,8 @@ export default function Plus() {
         ))}
         <p className="muted small">{t('plus.free_note')}</p>
       </section>
+
+      <PixelConsent choice={choice} onChoice={setChoice} />
 
       <p className="muted small center">{t('sea.safety')}</p>
     </div>
