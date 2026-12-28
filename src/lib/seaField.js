@@ -84,14 +84,18 @@ export function buildFields(points, step, nb) {
     return {
       wu: (wind ?? 0) * Math.sin(wt), wv: (wind ?? 0) * Math.cos(wt),
       cu: (cur ?? 0) * Math.sin(ct), cv: (cur ?? 0) * Math.cos(ct),
-      wave: wave ?? 0, rain: rain ?? 0, pres: pres ?? 1015, temp: temp ?? 15,
+      ok: wind != null && wave != null, wave: wave ?? 0, rain: rain ?? 0, pres: pres ?? 1015, temp: temp ?? 15,
     };
   });
   for (let c = 0; c < N; c++) {
+    // a point without data here is left out (counted as zero it would look like a calm sea)
+    let sum = 0;
+    for (let q = 0; q < NEAR; q++) if (vals[nb.n[c * NEAR + q]].ok) sum += nb.w[c * NEAR + q];
     let wu = 0, wv = 0, cu = 0, cv = 0, wave = 0, rain = 0, pres = 0, temp = 0;
     for (let q = 0; q < NEAR; q++) {
-      const w = nb.w[c * NEAR + q];
       const v = vals[nb.n[c * NEAR + q]];
+      if (sum > 0 && !v.ok) continue;
+      const w = nb.w[c * NEAR + q] / (sum || 1);
       wu += w * v.wu; wv += w * v.wv; cu += w * v.cu; cv += w * v.cv; wave += w * v.wave; rain += w * v.rain; pres += w * v.pres; temp += w * v.temp;
     }
     F.wu[c] = wu; F.wv[c] = wv; F.cu[c] = cu; F.cv[c] = cv; F.wave[c] = wave; F.rain[c] = rain; F.pres[c] = pres; F.temp[c] = temp;

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useMemo, useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../auth.jsx';
 import { useI18n } from '../i18n/index.jsx';
 import { trackScreen } from '../lib/analytics';
 import Icon from '../components/Icon.jsx';
@@ -9,7 +10,7 @@ import SeaMapView from '../components/SeaMapView.jsx';
 const SeaMapPro = lazy(() => import('../components/SeaMapPro.jsx'));
 import { goBack } from '../lib/goBack';
 import { getPosition } from '../lib/geo';
-import { verdict, nowStamp, dirKey, portById } from '../lib/sea';
+import { verdict, nowStamp, dirKey, portById, localToday, NEAR_DAYS } from '../lib/sea';
 import { useCoast, useSeaGrid, usePointForecast, useSpots, inSeaBox, toward, windAgainstCurrent, beaufort, fmtPos } from '../lib/seaMap';
 import { num, goClass, portName } from './Sea.jsx';
 
@@ -58,7 +59,8 @@ export default function SeaMap() {
   const { t, lang, locale } = useI18n();
   const nav = useNavigate();
   const coast = useCoast();
-  const grid = useSeaGrid();
+  const { user } = useAuth();
+  const grid = useSeaGrid(user?.id);
   const { spots, add, remove } = useSpots();
   const [layer, setLayer] = useState('wind');
   const [step, setStep] = useState(0);
@@ -136,7 +138,22 @@ export default function SeaMap() {
   const vAt = vHour && vHour.t.slice(0, 10) !== sel.t.slice(0, 10)
     ? new Date(`${vHour.t.slice(0, 16)}:00Z`).toLocaleString(locale, { weekday: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })
     : v?.at;
-  const stepLabel = stepTime ? new Date(`${stepTime}:00Z`).toLocaleString(locale, { weekday: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) : '';
+  // Marsa Plus: one button per day, it jumps to midday (today: to now)
+  const mapDays = useMemo(() => [...new Set((grid?.steps || []).map((s) => s.slice(0, 10)))], [grid]);
+  const goDay = (d) => {
+    const n = nowStamp();
+    const want = Date.parse(`${d === n.slice(0, 10) ? n : `${d}T12:00`}:00Z`);
+    let best = 0;
+    grid.steps.forEach((s, i) => {
+      if (s.slice(0, 10) !== d) return;
+      const gap = (x) => Math.abs(Date.parse(`${x.slice(0, 16)}:00Z`) - want);
+      if (grid.steps[best].slice(0, 10) !== d || gap(s) < gap(grid.steps[best])) best = i;
+    });
+    setStep(best);
+  };
+  const far = !!stepTime && Date.parse(stepTime.slice(0, 10)) - Date.parse(localToday()) >= NEAR_DAYS * 86400000;
+  const noCurrent = layer === 'current' && !!grid?.points?.length && grid.points.every((p) => p.v[step]?.[3] == null);
+  const stepLabel = stepTime ? new Date(`${stepTime}:00Z`).toLocaleString(locale, { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) : '';
 
   const labels = useMemo(
     () => ({ map: t('map.title'), loading: t('common.loading'), zoomIn: t('map.zoom_in'), zoomOut: t('map.zoom_out'), layerName: Object.fromEntries(LAYERS.map((l) => [l.id, t(`map.layer_${l.id}`)])), kn: t('map.unit_kn') }),
@@ -201,6 +218,7 @@ export default function SeaMap() {
             </button>
           ))}
         </div>
+        {noCurrent && <p className="seamap-hint">{t('map.no_current')}</p>}
         {msg && <p className="msg err seamap-msg">{msg}</p>}
         {!picked && <p className="seamap-hint">{t('map.hint')}</p>}
       </div>
@@ -212,8 +230,21 @@ export default function SeaMap() {
           <div className="seamap-time" dir="ltr">
             <b>{stepLabel}</b>
             <input type="range" min="0" max={grid.steps.length - 1} value={step} onChange={(e) => setStep(Number(e.target.value))} aria-label={t('map.time')} />
-            <span className="muted small">+{(grid.steps.length - 1) * 3} h</span>
+            <span className="muted small">{grid.plus ? <bdi dir={lang === 'ar' ? 'rtl' : 'ltr'}>{mapDays.length} {t('map.days_short')}</bdi> : '48 h'}</span>
           </div>
+        )}
+        {grid?.plus && mapDays.length > 3 && (
+          <div className="seamap-days" role="group" aria-label={t('map.time')}>
+            {mapDays.map((d) => (
+              <button key={d} type="button" className={stepTime?.startsWith(d) ? 'on' : ''} aria-pressed={!!stepTime?.startsWith(d)} onClick={() => goDay(d)}>
+                {new Date(`${d}T12:00:00Z`).toLocaleDateString(locale, { weekday: 'short', timeZone: 'UTC' })}
+                <b dir="ltr">{Number(d.slice(8))}/{Number(d.slice(5, 7))}</b>
+              </button>
+            ))}
+          </div>
+        )}
+        {grid?.steps?.length > 1 && grid.plus === false && (
+          <Link className="seamap-more" to="/plus"><Icon name="lock" size={14} /> {t('map.plus_more')}</Link>
         )}
 
         {picked && (
@@ -234,11 +265,13 @@ export default function SeaMap() {
               <Link className="msg info seamap-locked" to="/plus"><Icon name="lock" size={14} /> {t('map.hour_locked')}</Link>
             )}
 
+            {far && sel && <p className="muted small seamap-far">{t('sea.far_note')}</p>}
+
             {sel && (
               <div className="sea-tiles seamap-mini">
                 <div className="sea-tile"><span className="sea-tile-h">{t('sea.wave')}</span><b dir="ltr">{num(sel.wave, 1)} {t('unit.m')}</b><span className="muted small">{dir(sel.waveDir)}</span></div>
                 <div className="sea-tile"><span className="sea-tile-h">{t('sea.wind')}</span><b dir="ltr">{num(sel.wind)} <Arrow deg={toward(sel.windDir)} size={14} /></b><span className="muted small">{t('sea.kmh')} · {dir(sel.windDir)}</span></div>
-                <div className="sea-tile"><span className="sea-tile-h">{t('sea.water')}</span><b dir="ltr">{num(sel.water)}°</b><span className="muted small">{t('sea.air')} {num(sel.temp)}°</span></div>
+                <div className="sea-tile"><span className="sea-tile-h">{t('sea.water')}</span><b dir="ltr">{sel.water == null ? '–' : `${num(sel.water)}°`}</b><span className="muted small">{t('sea.air')} {num(sel.temp)}°</span></div>
               </div>
             )}
 
@@ -287,7 +320,7 @@ export default function SeaMap() {
                   </div>
                   <div className="sm-card">
                     <span className="sm-h">{t('sea.water')}</span>
-                    <b className="sm-big" dir="ltr">{num(sel.water)}°</b>
+                    <b className="sm-big" dir="ltr">{sel.water == null ? '–' : `${num(sel.water)}°`}</b>
                     <span className="muted small">{t('sea.air')} {num(sel.temp)}° {today && !today.locked ? `· ${t('sea.minmax', { min: num(today.tMin), max: num(today.tMax) })}` : ''}</span>
                     {sel.pressure != null && <span className="muted small">{t('sea.pressure', { n: sel.pressure })}</span>}
                   </div>

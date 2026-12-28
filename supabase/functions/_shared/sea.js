@@ -45,6 +45,29 @@ export function gridPoints() {
   }
   return out;
 }
+// Map layers: a step every 3 hours for the first FREE_MAP_HOURS, then every 6 hours (Marsa Plus only).
+// all = openMeteoHours(grid); a point without data at a step gets nulls, never zeros.
+export const FREE_MAP_HOURS = 48;
+export function buildGrid(grid, all, now = Date.now()) {
+  const from = localStamp(new Date(now).toISOString()).slice(0, 13);
+  const sea = grid
+    .map((p, k) => ({ p, at: new Map(all[k].filter((h) => h.t.slice(0, 13) >= from).map((h) => [h.t, h])) }))
+    .filter((x) => [...x.at.values()].slice(0, FREE_MAP_HOURS).some((h) => h.wave != null)); // the others are on land
+  const times = [...new Set(sea.flatMap((x) => [...x.at.keys()]))].sort().filter((_, i) => i % (i < FREE_MAP_HOURS ? 3 : 6) === 0);
+  // a step known for less than half of the points is not worth showing
+  const steps = times.filter((t) => sea.filter((x) => x.at.has(t)).length * 2 >= sea.length);
+  const points = sea.map(({ p, at }) => ({ lat: p.lat, lon: p.lon, v: steps.map((t) => {
+    const h = at.get(t) || {};
+    return [h.wind, h.windDir, h.wave, h.cur, h.curDir, h.rain, h.pressure, h.temp].map((x) => x ?? null);
+  }) }));
+  return { steps, points };
+}
+// what everyone gets: the first FREE_MAP_HOURS
+export function freeGrid({ steps, points }) {
+  const end = steps.length ? Date.parse(`${steps[0].slice(0, 16)}:00Z`) + FREE_MAP_HOURS * 3600e3 : 0;
+  const n = steps.filter((t) => Date.parse(`${t.slice(0, 16)}:00Z`) < end).length;
+  return { steps: steps.slice(0, n), points: points.map((p) => ({ ...p, v: p.v.slice(0, n) })) };
+}
 export const portById = (id) => PORTS.find((p) => p.id === Number(id)) || null;
 
 // Days shown, and how many of them are open without Marsa Plus (today + tomorrow).

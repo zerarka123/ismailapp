@@ -8,7 +8,7 @@ export { PORTS, portById, seaLevel, verdict, localToday, FREE_DAYS, NEAR_DAYS } 
 // The forecast comes from Marsa's server (edge function sea-forecast, Open-Meteo behind it). The phone keeps the
 // last answer of each port for CACHE_MS and shows it at once (also offline).
 const CACHE_MS = 30 * 60 * 1000;
-const CACHE_PREFIX = 'marsa.sea2.';
+export const CACHE_PREFIX = 'marsa.sea2.';
 const PORT_KEY = 'marsa.sea.port';
 const GPS_KEY = 'marsa.sea.gps';
 

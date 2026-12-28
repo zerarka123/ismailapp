@@ -654,10 +654,16 @@ input[type='date'].input::-webkit-date-and-time-value { text-align: start; }
 .seamap-msg { align-self: flex-start; }
 .seamap-sheet { position: absolute; inset-inline: 0; bottom: 0; background: #fff; border-radius: 24px 24px 0 0; box-shadow: 0 -6px 24px rgba(14, 39, 64, 0.18); padding: 6px 16px calc(18px + var(--sab)); display: flex; flex-direction: column; gap: 12px; max-height: 46vh; overflow-y: auto; transition: max-height 0.25s ease; }
 .seamap-sheet.full { max-height: calc(100dvh - 90px - var(--sat)); background: var(--bg); }
-.seamap-sheet.closed { max-height: 92px; }
+.seamap-sheet.closed { max-height: 150px; }
 .seamap-handle { align-self: center; background: none; border: 0; padding: 6px 30px; cursor: pointer; }
 .seamap-handle i { display: block; width: 44px; height: 5px; border-radius: 3px; background: #c9d6e0; }
 .seamap-time { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.seamap-days { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; flex: none; }
+.seamap-days::-webkit-scrollbar { display: none; }
+.seamap-days button { flex: none; display: flex; flex-direction: column; align-items: center; min-width: 52px; min-height: 44px; padding: 5px 8px; border: 0; border-radius: 12px; background: #eef5fb; color: var(--ink); font-size: 12px; line-height: 1.4; cursor: pointer; }
+.seamap-days button.on { background: var(--primary); color: #fff; }
+.seamap-more { display: flex; align-items: center; justify-content: center; gap: 6px; flex: none; min-height: 40px; border-radius: 12px; background: var(--sand); color: var(--sand-ink); font-weight: 700; font-size: 13px; text-decoration: none; }
+.seamap-far { margin: 0; }
 .seamap-time input { flex: 1; accent-color: var(--primary); }
 .seamap-head { display: flex; align-items: flex-start; gap: 10px; }
 .seamap-head .grow { display: flex; flex-direction: column; gap: 2px; }

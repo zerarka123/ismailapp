@@ -1,6 +1,6 @@
 // Checks the sea forecast logic shared by the app and the server: node scripts/test-sea.mjs
 import assert from 'node:assert/strict';
-import { PORTS, nearestPort, seaLevel, shapeHours, shapeOpenMeteo, shapeTides, buildDays, verdict, farHours, keepFar, openMeteoHours, localToday, FORECAST_DAYS, NEAR_DAYS, sunTimes, localStamp, FREE_DAYS } from '../supabase/functions/_shared/sea.js';
+import { PORTS, nearestPort, seaLevel, shapeHours, shapeOpenMeteo, shapeTides, buildDays, verdict, farHours, keepFar, buildGrid, freeGrid, openMeteoHours, localToday, FORECAST_DAYS, NEAR_DAYS, sunTimes, localStamp, FREE_DAYS } from '../supabase/functions/_shared/sea.js';
 
 // levels
 assert.equal(seaLevel(0.3, 10, 15), 'calm');
@@ -90,6 +90,20 @@ const fh = farHours([{ t: 'a', wave: 1, wind: 30, gust: 12 }, { t: 'b', wave: 1,
 assert.deepEqual(fh.map((h) => [h.t, h.gust, h.level]), [['a', null, 'moderate'], ['b', 20, 'moderate']]);
 assert.deepEqual(keepFar([{ t: '2' }], [{ t: '1' }, { t: '2' }, { t: '3' }]).map((h) => h.t), ['2', '3']);
 assert.equal(keepFar([{ t: '2' }], null).length, 1);
+
+// map layers: everyone 48 h, Plus all the days, land points dropped, missing hours are null and not zero
+const hh = (n, wave) => Array.from({ length: n }, (_, i) => ({ t: new Date(Date.parse('2026-12-28T00:00Z') + i * 36e5).toISOString().slice(0, 16), wave, wind: 9 }));
+const g3 = [{ lat: 1, lon: 1 }, { lat: 2, lon: 2 }, { lat: 3, lon: 3 }, { lat: 4, lon: 4 }];
+const bg = buildGrid(g3, [hh(350, 1), hh(350, 1), hh(192, 1), hh(350, null)], Date.parse('2026-12-28T09:10:00Z'));
+assert.equal(bg.points.length, 3);
+assert.equal(bg.steps[0], '2026-12-28T10:00');
+assert.ok(bg.points.every((p) => p.v.length === bg.steps.length));
+assert.equal(bg.points[2].v.at(-1)[2], null);
+assert.ok(bg.steps.length > 60);
+const fg = freeGrid(bg);
+assert.equal(fg.steps.length, 16);
+assert.ok(fg.points.every((p) => p.v.length === 16));
+assert.equal(freeGrid({ steps: [], points: [] }).steps.length, 0);
 
 // a full 16-day answer gives 15 days, also after midnight; without the far part the near days still come
 const T0 = Date.parse('2026-12-28T10:00:00Z');
