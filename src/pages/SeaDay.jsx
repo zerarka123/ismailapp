@@ -5,7 +5,7 @@ import { useI18n } from '../i18n/index.jsx';
 import { trackScreen } from '../lib/analytics';
 import Icon from '../components/Icon.jsx';
 import { goBack } from '../lib/goBack';
-import { useSeaForecast, useSeaPort, dirKey, nowStamp } from '../lib/sea';
+import { useSeaForecast, useSeaPort, dirKey, nowStamp, NEAR_DAYS } from '../lib/sea';
 import { isGo } from '../../supabase/functions/_shared/sea.js';
 import { portName, num, dayLabel } from './Sea.jsx';
 
@@ -84,6 +84,7 @@ export default function SeaDay() {
           <section className={`box sea-advice ${day.level}`}>
             <span className={`sea-pill ${day.level}`}>{t(`sea.${day.level}`)}</span>
             {advice && <p>{t(advice.key, { from: advice.from, to: advice.to })}</p>}
+            {i >= NEAR_DAYS && <span className="muted small">{t('sea.far_note')}</span>}
           </section>
 
           <section className="box">
@@ -120,7 +121,7 @@ export default function SeaDay() {
           <div className="sea-tiles">
             <section className="sea-tile">
               <span className="sea-tile-h"><Icon name="drop" size={16} />{t('sea.water')}</span>
-              <b><bdi dir="ltr">{num(day.water)}°</bdi></b>
+              <b><bdi dir="ltr">{day.water == null ? '–' : `${num(day.water)}°`}</bdi></b>
               <span className="muted small">{t('sea.air')} <bdi dir="ltr">{num(day.tMin)}° / {num(day.tMax)}°</bdi></span>
             </section>
             <section className="sea-tile">

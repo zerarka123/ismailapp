@@ -3,7 +3,7 @@ import { supabase } from '../supabase';
 import { getPosition } from './geo';
 import { PORTS, DEFAULT_PORT, portById, nearestPort } from '../../supabase/functions/_shared/sea.js';
 
-export { PORTS, portById, seaLevel, verdict, localToday, FREE_DAYS } from '../../supabase/functions/_shared/sea.js';
+export { PORTS, portById, seaLevel, verdict, localToday, FREE_DAYS, NEAR_DAYS } from '../../supabase/functions/_shared/sea.js';
 
 // The forecast comes from Marsa's server (edge function sea-forecast, Open-Meteo behind it). The phone keeps the
 // last answer of each port for CACHE_MS and shows it at once (also offline).

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { Fragment, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import { useI18n } from '../i18n/index.jsx';
@@ -8,7 +8,7 @@ import NotifyPrompt from '../components/NotifyPrompt.jsx';
 import { goBack } from '../lib/goBack';
 import { WEATHER_URL } from '../config';
 import { usePlusOffer } from '../lib/plus';
-import { PORTS, useSeaForecast, useSeaPort, verdict, nowStamp, dirKey } from '../lib/sea';
+import { PORTS, NEAR_DAYS, useSeaForecast, useSeaPort, verdict, nowStamp, dirKey } from '../lib/sea';
 
 // "الطقس البحري": the screen behind the cloud button. Data from the sea-forecast edge function (Open-Meteo).
 export const portName = (p, lang) => (lang === 'ar' ? p.ar : p.fr);
@@ -148,12 +148,25 @@ export default function Sea() {
         </>
       )}
 
+      {data && !data.plus && (
+        <Link className="sea-plus-card" to="/plus">
+          <Icon name="star" size={26} />
+          <span className="grow"><b>{t('plus.name')}</b><br /><span className="small">{t('plus.banner')}</span></span>
+          {offer && <b>{t('plus.subscribe')}</b>}
+        </Link>
+      )}
+
       {days.length > 0 && (
         <section className="box sea-week">
-          <b className="sea-week-title">{t('sea.week')}</b>
+          <b className="sea-week-title">{t('sea.week', { n: days.length })}</b>
           {days.map((d, i) => (
-            <Link key={d.date} className="sea-day-row" to={d.locked ? '/plus' : `/sea/${d.date}`}>
-              <span className="sea-day-name">{dayLabel(d.date, i, t, locale)}</span>
+            <Fragment key={d.date}>
+            {i === NEAR_DAYS && <p className="muted small sea-far">{t('sea.far_from_here')}</p>}
+            <Link className="sea-day-row" to={d.locked ? '/plus' : `/sea/${d.date}`}>
+              <span className="sea-day-name">
+                {dayLabel(d.date, i, t, locale)}
+                {i > 0 && <small dir="ltr">{Number(d.date.slice(8))}/{Number(d.date.slice(5, 7))}</small>}
+              </span>
               <span className={`sea-pill ${d.level}`}>{t(`sea.${d.level}`)}</span>
               <span className="grow" />
               {d.locked ? (
@@ -165,16 +178,9 @@ export default function Sea() {
                 </>
               )}
             </Link>
+            </Fragment>
           ))}
         </section>
-      )}
-
-      {data && !data.plus && (
-        <Link className="sea-plus-card" to="/plus">
-          <Icon name="star" size={26} />
-          <span className="grow"><b>{t('plus.name')}</b><br /><span className="small">{t('plus.banner')}</span></span>
-          {offer && <b>{t('plus.subscribe')}</b>}
-        </Link>
       )}
 
       <p className="muted small center sea-foot">
