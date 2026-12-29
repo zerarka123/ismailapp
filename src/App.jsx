@@ -1,4 +1,4 @@
-import { Component, Suspense, lazy, useEffect } from 'react';
+import { Component, Suspense, lazy, useEffect, useRef } from 'react';
 import { BrowserRouter, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { AuthProvider, useAuth } from './auth.jsx';
 import { FavoritesProvider } from './favorites.jsx';
@@ -10,6 +10,7 @@ import ListingDetail from './pages/ListingDetail.jsx';
 import InstallPrompt from './components/InstallPrompt.jsx';
 import AnnouncementGate from './components/AnnouncementGate.jsx';
 import { trackOpen } from './lib/analytics';
+import { pageChanged } from './lib/freshApp';
 
 // Home and the listing page are in the first download; every other screen is fetched the first time it is opened
 // (smaller first load on slow networks). The service worker still precaches all of them for offline use.
@@ -144,6 +145,14 @@ function Shell() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   useUsageTracking(!loading, user?.id);
+
+  // a new version is waiting: this page is loaded from it
+  const shown = useRef(pathname);
+  useEffect(() => {
+    if (shown.current === pathname) return;
+    shown.current = pathname;
+    pageChanged(window.location.href);
+  }, [pathname]);
 
   if (loading) return <div className="splash"><img src="/logo.png" alt={t('app.name')} /></div>;
   const waiting = <p className="muted center" style={{ marginTop: 60 }}>{t('common.loading')}</p>;
