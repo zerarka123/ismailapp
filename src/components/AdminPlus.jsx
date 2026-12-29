@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../supabase';
 import { useI18n } from '../i18n/index.jsx';
+import AdminPromo from './AdminPromo.jsx';
 import { errorText } from '../errors';
 import { fmtDate, isMissingSchema } from '../lib/format';
 import { RECEIPTS } from '../lib/plus';
@@ -158,6 +159,7 @@ export default function AdminPlus() {
             <button className="linkbtn" aria-expanded={open} onClick={() => setOpen(!open)}>{t('apl.settings')}</button>
             {open && <Settings s={d.settings} onSaved={() => { setOpen(false); setMsg({ type: 'ok', text: t('admin.saved') }); load(); }} />}
           </div>
+          <AdminPromo />
           {d.rows.length === 0 && <p className="empty">{t('apl.none')}</p>}
           {d.rows.map((p) => (
             <div key={p.id} className="box">

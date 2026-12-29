@@ -35,6 +35,7 @@ const TEXT: Record<string, [string, string, string]> = {
   new_work: ['📸 أعمال جديدة من {business}', '📸 Nouvelles réalisations de {business}', '📸 New work from {business}'],
   sea_alert: ['⚠️ بحر خطير {when} في {port}', '⚠️ Mer dangereuse {when} à {port}', '⚠️ Dangerous sea {when} at {port}'],
   plus_on: ['⭐ مرسى بلس مفعّل', '⭐ Marsa Plus est activé', '⭐ Marsa Plus is active'],
+  pack_ready: ['🎣 كود مرسى إيكيب واجد', '🎣 Votre code Marsa Équipe est prêt', '🎣 Your Marsa Crew code is ready'],
   plus_rejected: ['لم نجد دفعتك لمرسى بلس', 'Paiement Marsa Plus introuvable', 'Marsa Plus payment not found'],
   plus_new: ['💰 دفعة بلس جديدة: {amount} دج', '💰 Nouveau paiement Plus : {amount} DA', '💰 New Plus payment: {amount} DZD'],
   plus_wait: ['⏳ دفعات بلس تنتظر تأكيدك: {n}', '⏳ Paiements Plus à confirmer : {n}', '⏳ Plus payments to confirm: {n}'],
@@ -80,6 +81,7 @@ function render(type: string, p: Record<string, string>, lang: Lang) {
   }
   if (type === 'new_work') return { title: fill(TEXT.new_work[i], { business: p.business || '' }), body: branchName(p, lang) };
   if (type === 'plus_on') return { title: TEXT.plus_on[i], body: [`حتى ${p.until}`, `Jusqu’au ${p.until}`, `Until ${p.until}`][i] };
+  if (type === 'pack_ready') return { title: TEXT.pack_ready[i], body: ['افتح مرسى بلس باش تشوفو', 'Ouvrez Marsa Plus pour le voir', 'Open Marsa Plus to see it'][i] };
   if (type === 'plus_rejected') return { title: TEXT.plus_rejected[i], body: p.note || '' };
   if (type === 'plus_new') return { title: fill(TEXT.plus_new[i], { amount: p.amount || '' }), body: p.name || '' };
   if (type === 'plus_wait') return { title: fill(TEXT.plus_wait[i], { n: p.n || '' }), body: '' };

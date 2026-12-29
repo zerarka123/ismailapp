@@ -9,7 +9,7 @@ export const CAN_SELL = !Capacitor.isNativePlatform();
 
 export const RECEIPTS = 'plus-receipts';
 
-// { month, year, manual, trial_hours, rip, holder } or null when nothing is for sale (or before migration 032)
+// { month, year, pack, manual, trial_hours, rip, holder } or null when nothing is for sale (or before migration 032)
 export function usePlusOffer(userId) {
   const [offer, setOffer] = useState(undefined);
   useEffect(() => {
@@ -25,13 +25,13 @@ export function usePlusOffer(userId) {
   return offer;
 }
 
-// My subscription: { active, until, payment, loading, reload }
+// My subscription: { active, until, payment, pack, packPayment, loading, reload }
 export function useMyPlus(userId) {
-  const [s, setS] = useState({ active: false, until: null, payment: null, loading: !!userId });
+  const [s, setS] = useState({ active: false, until: null, payment: null, pack: null, packPayment: null, loading: !!userId });
   const apply = useCallback((d) => {
     setS((old) => {
       if (!!d?.active !== old.active) clearSeaCache(); // the saved forecast has the other version of the locked days
-      return { active: !!d?.active, until: d?.until ? new Date(d.until) : null, payment: d?.payment || null, loading: false };
+      return { active: !!d?.active, until: d?.until ? new Date(d.until) : null, payment: d?.payment || null, pack: d?.pack || null, packPayment: d?.pack_payment || null, loading: false };
     });
     return d;
   }, []);
