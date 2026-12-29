@@ -4,7 +4,10 @@ import '@fontsource/cairo/400.css';
 import '@fontsource/cairo/600.css';
 import '@fontsource/cairo/800.css';
 import App from './App.jsx';
-import './styles.css'; 
+import './styles.css';
+import { freshApp } from './lib/freshApp';
+
+freshApp();
 
 window.__bip = null;
 window.addEventListener('beforeinstallprompt', (e) => {

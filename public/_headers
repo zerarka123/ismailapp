@@ -35,3 +35,9 @@
 # these files on the phone, and an unchanged file costs only a short "304" answer.
 /assets/*
   Cache-Control: public, max-age=0, must-revalidate
+
+# The phone reads these two to learn that a new version exists. Without this Cloudflare kept them for up to 4 hours.
+/sw.js
+  Cache-Control: no-store
+/registerSW.js
+  Cache-Control: no-store
