@@ -15,7 +15,7 @@ export function errorText(err) {
   if (msg.includes('image_limit_reached')) return t('err.image_limit');
   if (msg.includes('too_early')) return t('err.too_early');
   if (msg.includes('not_admin')) return t('err.no_permission');
-  const plus = msg.match(/plus_(closed|bad_reference|no_receipt|pending|too_many|reference_used|already_done)/);
+  const plus = msg.match(/plus_(closed|bad_reference|no_receipt|pending|too_many|reference_used|already_done|bad_pack)/);
   if (plus) return t(`plus.err_${plus[1]}`);
   if (code === '23505') return t('err.duplicate');
   if (code === '42501' || msg.includes('row-level security') || msg.includes('permission denied')) return t('err.no_permission');

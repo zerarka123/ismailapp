@@ -6,39 +6,20 @@ import { useI18n } from '../i18n/index.jsx';
 import Icon from '../components/Icon.jsx';
 import ImagePicker from '../components/ImagePicker.jsx';
 import NeedLogin from '../components/NeedLogin.jsx';
+import CopyRow, { showRip } from '../components/CopyRow.jsx';
+import PackBuy from '../components/PackBuy.jsx';
+import PromoCode from '../components/PromoCode.jsx';
 import { errorText } from '../errors';
 import { goBack } from '../lib/goBack';
 import PixelConsent from '../components/PixelConsent.jsx';
 import { pixelChoice, trackPixel, usePlusPageView } from '../lib/pixel';
 import { CAN_SELL, RECEIPTS, useMyPlus, usePlusOffer } from '../lib/plus';
+import { savedPromo } from '../lib/promo';
 
 // "مرسى بلس": what the subscription opens, and how to pay for it (migration 032).
 //   BaridiMob: copy the RIP, pay in BaridiMob, send the operation number + receipt -> opens at once, the admin confirms.
 // Card payment (functions plus-checkout / plus-webhook) is written but not offered: BaridiMob only for now.
 const FEATURES = ['f1', 'f2', 'f3', 'f4'];
-const showRip = (rip) => rip.replace(/(\d{8})(\d{10})(\d{2})/, '$1 $2 $3');
-
-function CopyRow({ label, value, shown = value, onCopy }) {
-  const { t } = useI18n();
-  const [ok, setOk] = useState(false);
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(value);
-      setOk(true);
-      onCopy?.();
-      setTimeout(() => setOk(false), 2000);
-    } catch {
-      /* clipboard blocked: the number can still be selected by hand */
-    }
-  }
-  return (
-    <div className="plus-copy">
-      <span className="grow"><span className="muted small">{label}</span><br /><b dir="ltr">{shown}</b></span>
-      <button type="button" className="mini" onClick={copy}>{ok ? t('plus.copied') : t('plus.copy')}</button>
-    </div>
-  );
-}
-
 function Pay({ offer, user, apply }) {
   const { t } = useI18n();
   const plans = ['month', 'year'].filter((p) => offer[p]);
@@ -109,6 +90,7 @@ export default function Plus() {
   const plus = useMyPlus(user?.id);
   const offer = usePlusOffer(user?.id);
   const [choice, setChoice] = useState(pixelChoice);
+  const [promo] = useState(savedPromo);
   usePlusPageView(choice);
   const pay = plus.payment;
   const pending = pay?.status === 'pending';
@@ -134,10 +116,12 @@ export default function Plus() {
       {plus.active && <button className="btn" onClick={() => nav('/sea')}>{t('plus.go_sea')}</button>}
 
       {offer === null && !plus.active && !plus.loading && <p className="msg info">{t(CAN_SELL ? 'plus.soon_note' : 'plus.native_note')}</p>}
-      {offer && !user && <NeedLogin text={t('plus.login')} />}
+      {(offer || (CAN_SELL && promo)) && !user && <NeedLogin text={t(promo ? 'promo.login' : 'plus.login')} />}
+      {CAN_SELL && user && !plus.loading && !plus.active && !pending && <PromoCode apply={plus.apply} />}
       {offer && user && !plus.loading && !pending && (
         <Pay key={plus.until?.getTime() || 0} offer={offer} user={user} apply={plus.apply} />
       )}
+      {offer?.pack && !plus.loading && <PackBuy offer={offer} user={user} plus={plus} />}
 
       <section className="box plus-feats">
         {FEATURES.map((f) => (
