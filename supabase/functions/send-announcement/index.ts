@@ -12,6 +12,7 @@
 //          (the caller's session is verified inside the function, which also works with the new Supabase API keys)
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import webpush from 'npm:web-push@3.6.7';
+import { isPushService } from '../_shared/webpush.js';
 
 const AUDIENCES = ['all', 'members', 'fisherman', 'craftsman', 'supplier', 'shop_owner', 'mechanic'];
 const MEDIA_TYPES = ['none', 'image', 'video'];
@@ -115,7 +116,7 @@ Deno.serve(async (req) => {
     .insert({ title, body, media_type: mediaType, media_url: mediaUrl, audience, created_by: user.id, status: 'sending' })
     .select('id')
     .single();
-  if (insErr || !ann) return json({ error: 'save_failed', detail: insErr?.message }, 500);
+  if (insErr || !ann) return json({ error: 'save_failed' }, 500);
   const id: string = ann.id;
 
   try {
@@ -138,7 +139,7 @@ Deno.serve(async (req) => {
     let removed = 0;
 
     // 4a) installed PWA / browsers: Web Push (VAPID)
-    const webTargets = targets.filter((t) => t.kind === 'web');
+    const webTargets = targets.filter((t) => t.kind === 'web' && isPushService(t.token));
     const vapidPublic = Deno.env.get('VAPID_PUBLIC_KEY');
     const vapidPrivate = Deno.env.get('VAPID_PRIVATE_KEY');
     if (webTargets.length && vapidPublic && vapidPrivate) {

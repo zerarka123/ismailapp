@@ -21,8 +21,8 @@ export function waLink(phone, text) {
 }
 // escape LIKE wildcards so users cannot inject % or _ into searches
 export const likeEscape = (s) => s.replace(/[\\%_]/g, (m) => '\\' + m);
-// only allow in-app redirects after login
-export const safeNext = (n) => (n && n.startsWith('/') && !n.startsWith('//') ? n : '/');
+// only allow in-app redirects after login: browsers read "/\\site" and "/<tab>/site" as another website, so both are refused
+export const safeNext = (n) => (typeof n === 'string' && /^\/(?![/\\])/.test(n) && !/[\\\u0000-\u001f]/.test(n) ? n : '/');
 export const mapsLink = (lat, lng) => `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
 export const mapsSearchLink = (q) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
 export const conditionLabel = (c) => (c === 'new' || c === 'used' ? t(`cond.${c}`) : null);

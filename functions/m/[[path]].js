@@ -14,6 +14,8 @@ function finish(res) {
   if (res.ok) out.headers.set('Cache-Control', `public, max-age=${DAY}`);
   out.headers.set('Access-Control-Allow-Origin', '*'); // the Android app (Capacitor) loads these from another origin
   out.headers.set('X-Content-Type-Options', 'nosniff');
+  // these are files sent by users: whatever they contain, the browser never runs them as a page of the app
+  out.headers.set('Content-Security-Policy', "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; sandbox");
   return out;
 }
 
