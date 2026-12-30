@@ -12,6 +12,7 @@
 // Deploy:  supabase functions deploy send-push --no-verify-jwt
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import webpush from 'npm:web-push@3.6.7';
+import { isPushService } from '../_shared/webpush.js';
 
 const PAGE = 1000; // PostgREST max rows per request
 const CONCURRENCY = 20; // pushes in flight at the same time
@@ -175,7 +176,7 @@ Deno.serve(async (req) => {
   const deadFcm: string[] = [];
 
   // 3a) installed PWA / browsers: standard Web Push (VAPID)
-  const webTargets = targets.filter((t) => t.kind === 'web');
+  const webTargets = targets.filter((t) => t.kind === 'web' && isPushService(t.token));
   const vapidPublic = Deno.env.get('VAPID_PUBLIC_KEY');
   const vapidPrivate = Deno.env.get('VAPID_PRIVATE_KEY');
   if (webTargets.length && vapidPublic && vapidPrivate) {

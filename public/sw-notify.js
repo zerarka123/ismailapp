@@ -3,7 +3,7 @@
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const raw = event.notification.data && event.notification.data.path;
-  const path = typeof raw === 'string' && raw.startsWith('/') && !raw.startsWith('//') ? raw : '/';
+  const path = typeof raw === 'string' && /^\/(?![/\\])/.test(raw) && !/[\\\u0000-\u001f]/.test(raw) ? raw : '/';
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
       for (const c of list) {

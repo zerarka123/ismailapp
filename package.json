@@ -14,7 +14,8 @@
     "keystore": "node scripts/make-keystore.mjs",
     "android:release": "node scripts/build-release.mjs",
     "test:sea": "node scripts/test-sea.mjs",
-    "test:plus": "node scripts/test-plus.mjs"
+    "test:plus": "node scripts/test-plus.mjs",
+    "test:security": "node scripts/test-security.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.0.0",
@@ -28,7 +29,7 @@
     "pmtiles": "^4.5.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^6.26.0"
+    "react-router-dom": "^7.18.8"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.0.0",
